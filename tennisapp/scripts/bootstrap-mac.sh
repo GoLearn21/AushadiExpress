@@ -59,7 +59,7 @@ TOTAL=8
 # ── where are we ─────────────────────────────────────────────────────────────
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO" || die "cannot enter $REPO"
-[ -f package.json ] && [ -d api ] && [ -d kotlin-reference ] \
+[ -f package.json ] && [ -d server ] && [ -d kotlin-reference ] \
   || die "this does not look like the tennisapp folder: $REPO"
 
 printf '\n%sRally — macOS bootstrap%s\n' "$B" "$Z"
@@ -266,12 +266,12 @@ fi
 # ── done ─────────────────────────────────────────────────────────────────────
 printf '\n%s────────────────────────────────────────────────────────%s\n' "$DIM" "$Z"
 printf '%sBootstrap complete%s\n\n' "$B" "$Z"
-printf '  TypeScript suites   %s  (expect 565 tests)\n' "$TS_RESULT"
-printf '  Kotlin reference    %s  (expect 94 tests)\n' "$KT_RESULT"
+printf '  TypeScript suites   %s\n' "$TS_RESULT"
+printf '  Kotlin reference    %s\n' "$KT_RESULT"
 printf '\n  Open a NEW terminal (so ~/.zshrc is picked up), then:\n\n'
 printf '      cd %s\n' "$REPO"
 printf '      ./scripts/provision.sh     # creates the Supabase and Vercel projects\n'
-printf '      claude                     # then read HANDOFF.md and /implement ticket 02\n\n'
+printf '      npm run dev                # Rally on this computer, once .env exists\n\n'
 
 if [ "$TS_RESULT" = "FAILED" ] || [ "$KT_RESULT" = "FAILED" ]; then
   exit 1

@@ -62,6 +62,6 @@ cat <<NEXT
       export RALLY_TEST_DATABASE_URL="$RALLY_TEST_DATABASE_URL"
 
   Next: ./scripts/provision.sh   (creates the Supabase and Vercel projects)
-  Then: claude                   (read HANDOFF.md §6, then /implement ticket 02)
+  Then: npm run dev
 
 NEXT

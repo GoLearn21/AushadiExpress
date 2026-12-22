@@ -182,105 +182,149 @@ finish() {
 # ──────────────────────────────────────────────────────────────────────────
 
 # ──────────────────────────────────────────────────────────────────────────
-# STAGES: Rally on Supabase Pro + Vercel Pro. Run from the repository root
-# on a machine where you are logged into both dashboards. Idempotent: re-run
-# any time; values already in .env are kept unless you re-enter them.
+# STAGES: Rally on Supabase Pro + Vercel Pro. Run from anywhere on a computer
+# where you are logged into both dashboards. Safe to re-run: Enter keeps a value
+# already in .env. Values are never printed.
 # ──────────────────────────────────────────────────────────────────────────
 
-TOTAL_STAGES=7
-ENV_FILE="${ENV_FILE:-.env}"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+[[ -d node_modules ]] || { echo "Run  bash scripts/bootstrap-mac.sh  first."; exit 1; }
 
-banner "Rally — provision Supabase and Vercel"
+TOTAL_STAGES=9
+ENV_FILE=".env"
+touch "$ENV_FILE"; chmod 600 "$ENV_FILE"
+
+# need KEY "Prompt" REGEX "What it looks like": asks until the value has the right shape.
+need() {
+  local key="$1"
+  while true; do
+    ask_secret "$key" "$2"
+    [[ "${!key}" =~ $3 ]] && break
+    warn "That doesn't look right. $4"
+  done
+  write_env "$key" "${!key}"
+}
+# optional KEY "Prompt": saved only if something is entered.
+optional() { ask_secret "$1" "$2 (Enter to skip)"; [[ -z "${!1}" ]] || write_env "$1" "${!1}"; }
+# keep KEY VALUE: writes VALUE only if KEY has none. Used for the secrets we make ourselves.
+keep() { [[ -n "$(_existing "$1" || true)" ]] || write_env "$1" "$2"; }
+
+banner "Rally: set up Supabase and Vercel"
 
 stage "Supabase project"
-say "Rally gets its own Supabase project inside your Pro organisation. Pro projects"
-say "never pause, and the \$10 compute credit covers a Micro instance (ADR-034)."
-open_url "https://supabase.com/dashboard/projects"
-step "New project → pick your Pro organisation."
-step "Name: rally. Region: the US region closest to your first cluster — note it, Vercel pins to it."
-step "Generate a strong database password and keep it in your password manager."
-step "Wait for the project to finish provisioning, then open Project Settings → General."
-ask     SUPABASE_PROJECT_REF "Reference ID (short lowercase string under the project name)"
-ask     SUPABASE_REGION      "Region as shown (e.g. us-east-1)"
+say "Rally gets its own project in your Pro organisation. A second project on Pro adds"
+say "its own compute to the monthly bill; the dashboard shows the price before you agree."
+open_url "https://supabase.com/dashboard/new"
+step "Name: rally. Region: the US region nearest your first town. Remember which one."
+step "Let it generate the database password, and save that in your password manager."
+step "When the project is ready, copy the Project ID from Project Settings, General."
+while true; do
+  ask SUPABASE_PROJECT_REF "Project ID (20 small letters)"
+  [[ "$SUPABASE_PROJECT_REF" =~ ^[a-z0-9]{16,32}$ ]] && break
+  warn "That doesn't look right. It is one word of small letters."
+done
 write_env SUPABASE_PROJECT_REF "$SUPABASE_PROJECT_REF"
-write_env SUPABASE_REGION "$SUPABASE_REGION"
-pause
+write_env SUPABASE_URL "https://${SUPABASE_PROJECT_REF}.supabase.co"
+DASH="https://supabase.com/dashboard/project/${SUPABASE_PROJECT_REF}"
 
-stage "Database connection strings"
-say "Two URLs. The app uses the transaction-mode pooler on port 6543 (serverless-safe,"
-say "prepared statements off). Migrations use session mode on 5432."
-open_url "https://supabase.com/dashboard/project/${SUPABASE_PROJECT_REF}/settings/database"
-step "Click 'Connect' → Connection string → choose 'Transaction' mode → copy the URI (port 6543)."
-ask_secret DATABASE_URL "Transaction-mode URL (port 6543)"
-step "Now choose 'Session' mode → copy the URI (port 5432)."
-ask_secret DATABASE_URL_SESSION "Session-mode URL (port 5432, for migrations)"
-write_env DATABASE_URL "$DATABASE_URL"
-write_env DATABASE_URL_SESSION "$DATABASE_URL_SESSION"
-pause
+stage "Database address"
+open_url "$DASH?showConnect=true"
+step "In Connect, choose the Transaction pooler (port 6543) and copy the URI."
+step "Put your database password in place of [YOUR-PASSWORD]."
+need DATABASE_URL "Transaction pooler URI" '^postgres(ql)?://[^[]+:6543/' "It starts with postgresql:// , contains :6543/ and has no [YOUR-PASSWORD] left in it."
 
-stage "API keys"
-open_url "https://supabase.com/dashboard/project/${SUPABASE_PROJECT_REF}/settings/api"
-step "Copy the Project URL."
-ask SUPABASE_URL "Project URL (https://….supabase.co)"
-step "Copy the 'anon public' key — safe for the browser."
-ask_secret SUPABASE_ANON_KEY "anon key"
-step "Reveal and copy the 'service_role' key — server only, never shipped to a client."
-ask_secret SUPABASE_SERVICE_ROLE_KEY "service_role key"
-step "Under JWT Settings, copy the JWT Secret — the API verifies tokens with it."
-ask_secret SUPABASE_JWT_SECRET "JWT secret"
-write_env SUPABASE_URL "$SUPABASE_URL"
-write_env SUPABASE_ANON_KEY "$SUPABASE_ANON_KEY"
-write_env SUPABASE_SERVICE_ROLE_KEY "$SUPABASE_SERVICE_ROLE_KEY"
-write_env SUPABASE_JWT_SECRET "$SUPABASE_JWT_SECRET"
-pause
+stage "Keys"
+open_url "$DASH/settings/api-keys"
+step "Copy the publishable key. The browser uses it; it is not a secret."
+need SUPABASE_PUBLISHABLE_KEY "Publishable key" '^sb_publishable_' "It starts with sb_publishable_ (not the older anon key)."
+step "Copy the secret key. Only the server uses it, to delete the sign-in of someone who leaves."
+need SUPABASE_SECRET_KEY "Secret key" '^sb_secret_' "It starts with sb_secret_ (not the older service_role key)."
+open_url "$DASH/settings/jwt"
+step "Check that the current signing key says ECC (P-256). If it says HS256, choose"
+step "Migrate JWT secret, then Rotate keys. Rally refuses sign-ins made with the old kind."
+pause "It says ECC (P-256)?"
 
-stage "Auth providers — Apple and Google"
-say "Sign-in is Apple and Google with email OTP as the fallback (spec story 8)."
-say "Both providers need credentials from their own consoles. If you don't have them"
-say "yet, skip this stage — email OTP works today and this stage can be re-run later."
-open_url "https://supabase.com/dashboard/project/${SUPABASE_PROJECT_REF}/auth/providers"
-step "Email: ensure it is enabled with 'Confirm email' on."
-step "Google: enable, then paste the OAuth Client ID and Secret from Google Cloud Console"
-step "  (APIs & Services → Credentials → OAuth 2.0 Client, type Web; add the Supabase callback URL shown)."
-step "Apple: enable, then paste the Services ID, Team ID, Key ID and the .p8 key contents from"
-step "  developer.apple.com (Certificates, Identifiers & Profiles → Keys → Sign in with Apple)."
-if confirm "Did you configure at least Google or Apple now?"; then
-  write_env AUTH_PROVIDERS_CONFIGURED "true"
-else
-  write_env AUTH_PROVIDERS_CONFIGURED "false"
-  say "Noted. Email OTP is the only sign-in until this stage is re-run."
+stage "Sign-in emails"
+say "Rally asks for a six-digit code. Supabase sends a link unless you change two templates."
+open_url "$DASH/auth/templates"
+step "Open 'Confirm sign up'. Replace the body with:   <p>Your Rally code is {{ .Token }}</p>"
+step "Open 'Magic link'. Replace the body with the same line."
+step "Set both subjects to:   Your Rally code"
+pause "Both saved?"
+say "Until you connect your own email service, Supabase only emails members of your own team,"
+say "and only a few an hour. That is enough to try Rally yourself. Before inviting anyone:"
+step "Create a Resend account, verify your domain, then follow 'Send with Supabase SMTP' there."
+if confirm "Open Resend now?"; then open_url "https://resend.com/docs/send-with-supabase-smtp"; pause; fi
+say "Google and Apple sign-in can come later: set them up under Auth, Providers, then re-run this."
+ask SIGN_IN_WITH "Buttons to show: apple,google or google (Enter for email only)"
+[[ -z "$SIGN_IN_WITH" ]] || write_env SIGN_IN_WITH "$SIGN_IN_WITH"
+
+stage "Secrets we make for you"
+say "Nothing to do here. These are generated on this computer and saved to .env."
+keep CRON_SECRET "$(openssl rand -hex 32)"
+if [[ -z "$(_existing VAPID_PRIVATE_KEY || true)" ]]; then
+  read -r VAPID_PUBLIC VAPID_PRIVATE < <(cd server && node -e 'const k=require("web-push").generateVAPIDKeys();console.log(k.publicKey,k.privateKey)')
+  write_env VAPID_PUBLIC_KEY "$VAPID_PUBLIC"
+  write_env VAPID_PRIVATE_KEY "$VAPID_PRIVATE"
 fi
 pause
 
-stage "Extensions and scheduled jobs"
-say "Rally uses PostGIS for geography and pg_cron + pg_net for timed transitions (ADR-034)."
-open_url "https://supabase.com/dashboard/project/${SUPABASE_PROJECT_REF}/database/extensions"
-step "Search 'postgis' → enable. Search 'pg_cron' → enable. Search 'pg_net' → enable."
-step "Do not look for h3 — it is not available on Supabase; Rally uses PostGIS instead."
-pause "All three enabled?"
+stage "Services you can add now or later"
+say "Each one is off until its key is here. Re-run this script to add one."
+note "Groq: listening online (open Whisper). Without it, listening runs on the phone."
+note "Resend: match emails, and messages to you as Operator."
+note "Twilio: texts. Needs a registered US number, which takes days, so start early."
+if confirm "Add Groq now?"; then open_url "https://console.groq.com/keys"; optional GROQ_API_KEY "Groq key"; fi
+if confirm "Add Resend now?"; then
+  open_url "https://resend.com/api-keys"
+  optional RESEND_API_KEY "Resend key"
+  ask EMAIL_FROM "From, like: Rally <hello@yourdomain.com>"; [[ -z "$EMAIL_FROM" ]] || write_env EMAIL_FROM "$EMAIL_FROM"
+  ask OPERATOR_EMAIL "Where Operator messages go (your email)"; [[ -z "$OPERATOR_EMAIL" ]] || write_env OPERATOR_EMAIL "$OPERATOR_EMAIL"
+fi
+if confirm "Add Twilio now?"; then
+  open_url "https://console.twilio.com/us1/account/keys-credentials/api-keys"
+  optional TWILIO_ACCOUNT_SID "Account SID (AC…)"
+  optional TWILIO_API_KEY "API key SID (SK…)"
+  optional TWILIO_API_SECRET "API key secret"
+  ask TWILIO_SENDER "Sending number or Messaging Service (+1… or MG…)"; [[ -z "$TWILIO_SENDER" ]] || write_env TWILIO_SENDER "$TWILIO_SENDER"
+  ask OPERATOR_PHONE "Your mobile for urgent reports (+1…)"; [[ -z "$OPERATOR_PHONE" ]] || write_env OPERATOR_PHONE "$OPERATOR_PHONE"
+fi
 
-stage "Vercel project"
-say "One Vercel project at the repository root, functions pinned to the Supabase region."
-open_url "https://vercel.com/new"
-step "Import the tennisapp repository."
-step "Project name: tennisapp. Framework preset: Other. Root Directory: (leave blank — repository root)."
-step "Do NOT deploy yet — open Settings after creation."
-step "Settings → Functions → Function Region: choose the region matching ${SUPABASE_REGION:-your Supabase region}."
-step "Settings → General → copy the Project ID; Settings → your team → copy the Team ID."
-ask VERCEL_PROJECT_ID "Project ID (prj_…)"
-ask VERCEL_ORG_ID "Team ID (team_…)"
-write_env VERCEL_PROJECT_ID "$VERCEL_PROJECT_ID"
-write_env VERCEL_ORG_ID "$VERCEL_ORG_ID"
+stage "Database tables"
+say "Creating Rally's tables in the new project."
+npm run --silent migrate || { warn "That failed. Check the database address and password, then re-run."; exit 1; }
+say "Opening the towns in towns.json."
+npm run --silent towns || warn "towns.json needs fixing. See docs/runbooks/open-a-town.md, then: npm run towns"
 pause
 
-stage "Vercel environment variables"
-say "Paste the values captured above into the Vercel project so previews and production"
-say "can reach Supabase. Mark the secrets 'Sensitive'. Apply to Production and Preview."
+stage "Vercel project"
+say "This signs you in to Vercel if needed, creates the project and sends it the settings."
+npx --yes vercel@latest link || { warn "Linking failed. Re-run when ready."; exit 1; }
+ask WEB_URL "Where Rally will live, like https://rally.example.com (Enter if you don't know yet)"
+[[ -z "$WEB_URL" ]] || write_env WEB_URL "${WEB_URL%/}"
+keep VAPID_SUBJECT "$(_existing WEB_URL || echo "$(_existing SUPABASE_URL)")"
+for key in DATABASE_URL SUPABASE_URL SUPABASE_PUBLISHABLE_KEY SUPABASE_SECRET_KEY SIGN_IN_WITH CRON_SECRET WEB_URL \
+           VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY VAPID_SUBJECT GROQ_API_KEY LISTEN2_URL LISTEN2_KEY LISTEN2_MODEL RESEND_API_KEY EMAIL_FROM OPERATOR_EMAIL OPERATOR_PHONE \
+           TWILIO_ACCOUNT_SID TWILIO_API_KEY TWILIO_API_SECRET TWILIO_SENDER HEARTBEAT_URL; do
+  value="$(_existing "$key" || true)"
+  [[ -n "$value" ]] || continue
+  # Production only: a preview build must never write to the real database.
+  if printf '%s' "$value" | npx --yes vercel@latest env add "$key" --environment production --force --yes >/dev/null 2>&1; then
+    printf '  %s✓ sent%s %s\n' "$GREEN" "$RESET" "$key"
+  else
+    SKIPPED+=("Vercel setting $key"); warn "couldn't send $key"
+  fi
+done
 open_url "https://vercel.com/dashboard"
-step "Open the rally project → Settings → Environment Variables. Add each of:"
-step "  DATABASE_URL, SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_JWT_SECRET"
-step "  (values are in your local ${ENV_FILE} — copy from there; never paste them into a chat)."
-step "Add MIN_SUPPORTED_CLIENT = 0.1.0 (plain, not sensitive)."
-pause "All variables added?"
+step "Open the project, then Settings, Functions. Set the region to match your Supabase region."
+step "Under Settings, Git, connect the tennisapp repository."
+pause
+
+stage "First deployment"
+if confirm "Put Rally online now? Anyone with the address can open it."; then
+  npx --yes vercel@latest deploy --prod || warn "The deployment failed. The message above says why."
+  step "Open the address with /api/status on the end. It should say the database is ok."
+  step "Sign in once, then run:   npm run operator   to give yourself the Operator's pages."
+fi
 
 finish

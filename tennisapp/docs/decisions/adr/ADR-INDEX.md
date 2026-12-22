@@ -1324,3 +1324,52 @@ state, and what to disclose about automated decisions.
 whoever wins. *Fines and deposits*: no evidence found for them, and ADR-005 stands.
 
 **Confidence: 80%.**
+
+---
+
+## ADR-039: One server, one clock, one build
+
+**Context.** Tickets 02 to 21 and 27 were built together. Building them settled several points that earlier
+ADRs left open or answered for a different shape of product.
+
+**Decision.**
+- **The conversation runs on the server.** The phone listens, speaks and draws cards; every step, every
+  name and every action comes from the server. Two tabs or two phones cannot disagree: each turn names
+  the one it answers, and a late one is told so and does nothing.
+- **A spoken turn is two requests**: the sound goes up and the words come back, then the words go up and the
+  answer comes back. The person sees what was heard before anything happens because of it. Sound is 16 kHz WAV
+  and is never stored.
+- **A name only ever means someone the Player has already dealt with.** Rally will not search for a
+  person by name, aloud or typed.
+- **One clock.** Vercel calls one address every minute with a secret; the server decides which jobs are due
+  for each town at its own local time. Every job takes the time as input, can run twice without
+  harm, and records that it ran. **This replaces the pg_cron part of ADR-035.** No database extension
+  is needed: distance is worked out in the query, and PostGIS waits until a town is too large for that.
+- **Two people, one lock order.** Anything that changes a match locks both Players in id order first. Two people
+  racing get one winner and one plain answer.
+- **Scores need both sides.** The server works out each side's fingerprint of the score itself. Both claiming
+  the win is answered with "is that the right way round?" before it becomes a dispute. Seven days of silence
+  settles a score; fourteen days without a ruling voids a dispute.
+- **"Ran out of court" is a result** (canon tag 5), so an unfinished match can be recorded as one. Only the TypeScript
+  suite reads its fixture; the Kotlin reference is frozen at what it had.
+- **One build.** `npm run build` writes the exact folder Vercel serves, security headers and clock included, and
+  `npm run preview` serves that same folder locally. Nothing about hosting is found only in a dashboard.
+- **The folder is `server/`**, not `api/`, because Vercel gives a folder called `api` a meaning of its own.
+- **Sign-in checks public keys only.** The server holds nothing that could sign a token. It holds one Supabase
+  secret key, used only to delete the sign-in of someone who leaves.
+
+**Status.** Accepted 2026-12-22. Amends ADR-035 (scheduler) and ADR-034 (PostGIS deferred). Extends ADR-037
+and ADR-038.
+
+**Consequences.** Minute-by-minute scheduling needs a paid Vercel plan, which exists. If Vercel's clock
+stops, nothing is sent, so an outside watcher expects a signal every minute and raises the alarm on
+silence. A spoken turn needs signal; typing and tapping do too, and only scores are kept on the phone to
+send later.
+
+**Alternatives rejected.** *The conversation on the phone*: two versions of the truth, and every rule shipped to
+a client that cannot be corrected. *A socket held open for speech*: more to run, and the saving is a fraction of
+a second against hosted Whisper. *A queue service*: a table and a one-minute clock do the same work
+until thousands of messages a minute. *pg_cron*: a second place to look when something didn't happen.
+
+**Confidence: 85%.** Would raise it: a month of the clock never missing. Would reverse the clock: a job that
+regularly takes longer than its minute. Would reverse two requests: a measured wait people complain about.

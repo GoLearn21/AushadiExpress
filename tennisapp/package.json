@@ -12,6 +12,9 @@
     "preview": "node --env-file-if-exists=.env scripts/serve-output.mjs",
     "migrate": "npm run migrate --workspace server",
     "test": "npm run test --workspaces --if-present",
-    "check": "npm run check --workspaces --if-present"
+    "check": "npm run check --workspaces --if-present",
+    "towns": "npm run towns --workspace server",
+    "operator": "npm run operator --workspace server",
+    "e2e": "npm run e2e --workspace web"
   }
 }

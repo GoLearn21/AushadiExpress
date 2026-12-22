@@ -6,7 +6,9 @@
     "dev": "tsx watch --env-file-if-exists=../.env src/dev.ts",
     "migrate": "tsx --env-file-if-exists=../.env scripts/migrate.ts",
     "test": "vitest run",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "towns": "tsx --env-file-if-exists=../.env scripts/towns.ts",
+    "operator": "tsx --env-file-if-exists=../.env scripts/towns.ts operator"
   },
   "dependencies": {
     "@hono/node-server": "^1.13.0",

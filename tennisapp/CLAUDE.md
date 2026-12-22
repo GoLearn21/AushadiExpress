@@ -19,12 +19,16 @@ supersedes it. Do not re-litigate the settled list in STATE-OF-PLAY §2.
 ```bash
 bash scripts/bootstrap-mac.sh                    # fresh Mac: tools + Postgres + install + both suites
 ./scripts/setup.sh                               # repository half only
-npm ci --workspaces --include-workspace-root     # install (root + api + domain + web)
+npm ci --workspaces --include-workspace-root     # install (root + server + domain + web)
 npm test                                         # all TypeScript suites (needs RALLY_TEST_DATABASE_URL)
 npm run check --workspaces --if-present          # typecheck
-cd api && npx vitest run                         # Seam 1: HTTP boundary against a real Postgres
+cd server && npx vitest run                      # Seam 1: HTTP boundary against a real Postgres
 cd domain && npx vitest run                      # Seam 2: golden fixtures
-cd web && npx vitest run                         # token contrast gate
+cd web && npx vitest run                         # web units, token contrast gate
+npm run e2e                                      # built app in a browser against the real API and Postgres
+npm run dev                                      # API and web together (needs .env)
+npm run build && npm run preview                 # exactly what Vercel serves, locally
+npm run migrate | towns | operator               # database, towns.json, name the Operator
 cd web && npm run dev                            # web app locally
 cd kotlin-reference && ./gradlew :shared:jvmTest # Kotlin reference, same fixtures as Seam 2 (needs JDK 21)
 python3 docs/tools/contrast-audit.py docs/mockups/*.html   # WCAG audit of the mockups
@@ -35,7 +39,7 @@ python3 docs/tools/contrast-audit.py docs/mockups/*.html   # WCAG audit of the m
 
 ## The two seams
 
-- **Seam 1** — the HTTP API boundary against a real database. The harness in `api/test/harness.ts`
+- **Seam 1** — the HTTP API boundary against a real database. The harness in `server/test/harness.ts`
   drives `app.request()` in-process. Database rows are the observable surface. Time is a
   parameter (`run_x(as_of, market_id)`), never the clock.
 - **Seam 2** — golden JSON fixtures in `fixtures/`, read by both the Kotlin and TypeScript
@@ -65,6 +69,6 @@ Nothing is mocked. No test that passes without the database is a Seam 1 test.
 
 ## Layout
 
-`api/` Hono app + Vercel adapter · `domain/` TS domain · `web/` Vite PWA · `fixtures/` Seam 2 ·
+`server/` Hono app: `capabilities/` (what can be asked) → `services/` (what happens), `jobs.ts` (the clock) · `supabase/migrations/` · `domain/` TS domain · `web/` Vite PWA (`talk/`, `screens/`, `e2e/`) · `fixtures/` Seam 2 ·
 `kotlin-reference/` KMP reference domain · `docs/` corpus · `.scratch/rally-phase1/` spec + tickets ·
 `scripts/provision.sh` cloud wizard · `docs/roadmap/NATIVE-AND-STORES.md` store apps (tickets 23–26).
