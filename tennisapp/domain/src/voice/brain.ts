@@ -37,6 +37,8 @@ export type Facts = {
   players: Player[];
   courts: Court[];
   matches: Match[];
+  /** Someone the Matcher found while they were away. */
+  suggested?: Offer;
 };
 
 export type Saved =
@@ -117,6 +119,10 @@ export function greet(f: Facts, handled: string[] = [], first = false): Greeting
   // Someone new hears what this is, and that it is a machine, before anything else.
   if (first) return { memory: { ...base, lastSaid: WELCOME }, say: WELCOME, brief: "I find you tennis partners nearby. When do you want to play?", card: { show: "none" } };
   const waiting = incomingAsk(f, handled);
+  if (!waiting && f.suggested && f.me.commitment.standing !== "paused") {
+    const offer = f.suggested, say = `Hi. ${sayOffer(offer, f.todayWeekday)}`;
+    return { memory: { ...base, pending: { kind: "offer", offer }, about: offer.player.id, lastSaid: say }, say, brief: `Found you a match. Shall I ask ${offer.player.firstName}?`, card: { show: "offer", offer } };
+  }
   if (!waiting) return { memory: { ...base, lastSaid: HELLO }, say: HELLO, brief: HELLO, card: { show: "none" } };
   const say = `Hi. ${waiting.say}`;
   return { memory: { ...base, pending: { kind: "incoming", matchId: waiting.match.id }, about: waiting.match.opponentId, lastSaid: say }, say, brief: waiting.brief, card: { show: "match", matchId: waiting.match.id } };

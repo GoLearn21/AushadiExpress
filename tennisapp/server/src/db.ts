@@ -8,8 +8,10 @@
 import postgres, { type Sql } from "postgres";
 
 export type Db = { dbRead: Sql; dbWrite: Sql };
+/** What a service queries with: a pool for reads, a transaction for changes. */
+export type Q = postgres.ISql<{}>;
 
-export function connect(env: { DATABASE_URL?: string; DATABASE_READ_URL?: string }): Db {
+export function connect(env: { DATABASE_URL?: string | undefined; DATABASE_READ_URL?: string | undefined }): Db {
   const write = env.DATABASE_URL;
   if (!write) throw new Error("DATABASE_URL is not set");
   const opts = { prepare: false, max: 4, idle_timeout: 20 } as const;
