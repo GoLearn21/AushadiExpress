@@ -1,7 +1,0 @@
-node_modules/
-dist/
-data/
-.test-data/
-.env
-*.log
-.smoke-data/
