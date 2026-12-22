@@ -30,3 +30,6 @@ GoogleService-Info.plist
 *.log
 test-results/
 playwright-report/
+
+# listening model, fetched by web/scripts/ears.mjs
+web/public/ears/

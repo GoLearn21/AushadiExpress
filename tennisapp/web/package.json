@@ -3,10 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "npm run ears && vite",
+    "build": "npm run ears && vite build",
     "test": "vitest run",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "ears": "node scripts/ears.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -14,5 +15,8 @@
     "vite": "^8.2.2",
     "vite-plugin-pwa": "^1.3.0",
     "vitest": "^5.0.0"
+  },
+  "dependencies": {
+    "@rally/domain": "*"
   }
 }

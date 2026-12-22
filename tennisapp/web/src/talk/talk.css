@@ -1,0 +1,77 @@
+* { box-sizing: border-box; min-width: 0; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--clay); color: var(--chalk); font: 16px/1.5 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+button, input, textarea { font: inherit; color: inherit; border: 0; background: none; }
+button { cursor: pointer; min-height: 44px; }
+:focus-visible { outline: 3px solid var(--ball); outline-offset: 3px; }
+
+#app { min-height: 100%; display: grid; grid-template-rows: auto 1fr auto; overflow: clip; position: relative; isolation: isolate;
+  padding: env(safe-area-inset-top) max(20px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(20px, env(safe-area-inset-left)); }
+header { display: flex; justify-content: space-between; align-items: center; padding-block: 12px; }
+header strong { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.drive { padding: 0 18px; border-radius: 99px; background: var(--clayDeep); font-weight: 600; font-size: 15px; }
+
+main { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%; max-width: 520px; margin-inline: auto; padding-bottom: 16px; }
+
+/* The baseline and its centre mark, seen from above. */
+.court { position: absolute; z-index: -1; left: -100vw; right: -100vw; top: clamp(150px, 25vh, 230px); height: 9px; background: var(--chalk); opacity: .92; }
+.court::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 9px; height: 44px; margin-left: -4.5px; background: inherit; }
+.court::after { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 200vh; background: var(--clayDeep); }
+
+.ball { width: clamp(190px, 32vh, 300px); aspect-ratio: 1; padding: 0; margin-top: clamp(8px, 3vh, 32px); border-radius: 50%; touch-action: manipulation; flex: none; }
+.ball svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ball .shadow { fill: #1c0803; opacity: .45; }
+.ball .seam path { fill: none; stroke: #fffdf2; stroke-width: 7.5; stroke-linecap: round; stroke-linejoin: round; }
+.ball .body { transition: opacity 240ms; }
+.ball:active .body { opacity: .85; }
+
+.label { margin-top: 2px; font-weight: 600; font-size: 15px; color: var(--chalkDim); min-height: 24px; }
+.said { margin-top: 10px; font-size: clamp(20px, 5.4vw, 25px); line-height: 1.28; font-weight: 650; letter-spacing: -.01em; text-wrap: balance; }
+.heard { margin-top: 8px; font-size: 15px; color: var(--chalkDim); min-height: 22px; overflow-wrap: anywhere; }
+.slot { width: 100%; display: grid; gap: 12px; margin-top: 10px; }
+
+.card { text-align: left; background: var(--paper); color: var(--paperInk); border-radius: 20px; padding: 18px 20px 20px; box-shadow: 0 10px 0 -2px rgb(28 8 3 / .28); animation: up 240ms cubic-bezier(.2, 0, 0, 1); }
+@keyframes up { from { transform: translateY(14px); opacity: 0; } }
+.who { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.card h2 { font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; }
+.mark { flex: none; font-size: 14px; font-weight: 600; color: var(--paperDim); }
+.mark.earned { color: var(--paperInk); display: inline-flex; align-items: center; gap: 6px; }
+.mark.earned::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--ball); border: 2px solid var(--paperInk); }
+.level, .where, .note { color: var(--paperDim); font-size: 15px; }
+.when { font-size: 20px; font-weight: 700; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.note { margin-top: 8px; }
+.score { font-size: 48px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: pre; }
+.bar { height: 10px; border-radius: 9px; background: color-mix(in srgb, var(--paperInk) 14%, transparent); margin-top: 8px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--paperInk); border-radius: inherit; }
+.choices { display: flex; gap: 8px; margin-top: 16px; }
+.choices button { flex: 1; min-height: 50px; border-radius: 14px; font-weight: 700; padding-inline: 12px; }
+.main { background: var(--paperInk); color: var(--paper); }
+.quiet { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--paperInk) 45%, transparent); }
+.draft { margin-top: 14px; } .draft .choices { margin-top: 8px; }
+textarea { width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1.5px solid var(--paperDim); resize: vertical; }
+
+footer { width: 100%; max-width: 520px; margin-inline: auto; padding-block: 8px 12px; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 14px; }
+.chips button { padding: 0 16px; border-radius: 99px; font-weight: 600; font-size: 15px; background: var(--clay); box-shadow: inset 0 0 0 1.5px var(--chalkDim); }
+.type { display: flex; gap: 4px; border-radius: 99px; background: var(--paper); color: var(--paperInk); padding: 4px; }
+.type input { flex: 1; min-height: 44px; padding-inline: 18px; border-radius: 99px; }
+.type input::placeholder { color: var(--paperDim); opacity: 1; }
+.type button { padding-inline: 20px; border-radius: 99px; font-weight: 700; }
+.demo { text-align: center; font-size: 13px; color: var(--chalkDim); margin-top: 8px; }
+
+/* Once there is a card to look at, the ball steps back. */
+.carded .ball { width: clamp(120px, 19vh, 168px); margin-top: 4px; }
+.carded .court { top: clamp(84px, 13.5vh, 118px); }
+.carded .said { font-size: 19px; line-height: 1.35; }
+.ball { transition: width 240ms cubic-bezier(.2, 0, 0, 1); }
+
+/* At the wheel: nothing to read, one thing to press. */
+.driving, .driving .court::after { background: #000; }
+.driving .court, .driving .said, .driving .heard, .driving footer, .driving .shadow { display: none; }
+.driving main { justify-content: center; }
+.driving .ball { width: min(76vw, 46vh); margin: 0; opacity: .5; }
+.driving .drive { background: #1b1b1b; min-height: 64px; padding-inline: 28px; font-size: 18px; }
+
+@media (min-width: 700px) { .said { font-size: 28px; } .carded .said { font-size: 21px; } }
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } .ball, .ball .body { transition: none; } }
