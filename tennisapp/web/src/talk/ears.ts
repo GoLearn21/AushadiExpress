@@ -1,9 +1,10 @@
 /**
  * Listening. The app knows only this interface, so the model can change without touching the app:
- * Moonshine Tiny on the phone for this prototype, hosted open Whisper for the pilot (ADR-037).
+ * hosted open Whisper for those who agree to it, Moonshine Tiny on the phone for everyone else (ADR-037).
  */
 import { Endpointer } from "./endpoint.js";
 import manifest from "./ears-files.json";
+import { wav } from "./wav.js";
 
 export type Listen = {
   /** How much quiet means they have finished. */
@@ -32,41 +33,48 @@ const GIVE_UP_MS = 8000, MAX_MS = 15_000;
 
 type Model = { loadModel(): Promise<void>; generate(audio: Float32Array): Promise<string> };
 
-export function onDeviceEars(): Ears {
+/** Everything but the words themselves: one microphone, opened per turn and closed before Rally speaks. */
+function earsWith(m: { load(onProgress: (fraction: number) => void): Promise<void>; words(audio: Float32Array, signal: AbortSignal): Promise<string | null> }): Ears {
   let audio: AudioContext | null = null;
-  let model: Promise<Model> | null = null;
-
-  const microphone = () => navigator.mediaDevices.getUserMedia({
-    audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-  });
-
   return {
     async prepare(onProgress) {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("no microphone here");
       // Created inside the tap, or iPhones keep it silent.
       audio ??= new AudioContext({ sampleRate: RATE });
       void audio.resume();
-      model ??= load(onProgress).catch((e) => { model = null; throw e; });
-      await model;
+      await m.load(onProgress);
     },
-
     async listen(o) {
-      const ctx = audio, ready = model;
-      if (!ctx || !ready) throw new Error("prepare() first");
-      // The microphone is opened per turn and closed before Rally speaks: on iOS 27 the phone's own
-      // voice mutes any open microphone (research/28).
-      await ctx.resume();
-      const stream = await microphone();
+      if (!audio) throw new Error("prepare() first");
+      // On iOS 27 the phone's own voice mutes any open microphone (research/28).
+      await audio.resume();
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       try {
-        const frames = await capture(ctx, stream, o);
+        const frames = await capture(audio, stream, o);
         stream.getTracks().forEach((t) => t.stop());
         o.onClosed();
-        return frames && ((await (await ready).generate(frames)).trim() || null);
+        return frames && (await m.words(frames, o.signal))?.trim() || null;
       } finally {
         stream.getTracks().forEach((t) => t.stop());
       }
     },
   };
+}
+
+export function onDeviceEars(): Ears {
+  let model: Promise<Model> | null = null;
+  return earsWith({
+    async load(onProgress) {
+      model ??= load(onProgress).catch((e) => { model = null; throw e; });
+      await model;
+    },
+    words: async (audio) => (await model!).generate(audio),
+  });
+}
+
+/** Sends the sentence to our own server, which holds the key and keeps no sound. */
+export function hostedEars(hear: (wav: Uint8Array, signal: AbortSignal) => Promise<string | null>): Ears {
+  return earsWith({ load: async () => {}, words: (audio, signal) => hear(wav(audio, RATE), signal) });
 }
 
 async function capture(ctx: AudioContext, stream: MediaStream, { quietMs, onLevel, finish, signal }: Listen): Promise<Float32Array | null> {

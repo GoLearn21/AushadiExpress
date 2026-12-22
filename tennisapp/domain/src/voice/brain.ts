@@ -39,6 +39,8 @@ export type Facts = {
   matches: Match[];
   /** Someone the Matcher found while they were away. */
   suggested?: Offer;
+  /** Who they may ask about by name: people they've dealt with. Left out, everyone (the demo). */
+  known?: string[];
 };
 
 export type Saved =
@@ -165,7 +167,9 @@ function changed(was: When, now: When, heard: string): When {
 export function respond(before: Memory, heard: string, f: Facts): Reply {
   // Yesterday's "Saturday" is not today's. Nothing said before midnight can be agreed to after it.
   const memory: Memory = before.day !== null && before.day !== f.today ? { ...FRESH, day: f.today } : { ...before, day: f.today };
-  const names = f.players.map((p) => p.firstName);
+  // Saying a first name must not reveal who else lives nearby.
+  const known = f.known ? f.players.filter((p) => f.known!.includes(p.id) || p.id === memory.about || memory.passedOn.includes(p.id)) : f.players;
+  const names = known.map((p) => p.firstName);
   const named = (id: string | undefined) => f.players.find((p) => p.id === id)?.firstName ?? null;
   const p0 = memory.pending;
   const matched = p0 && "matchId" in p0 ? f.matches.find((x) => x.id === p0.matchId) : undefined;
@@ -323,7 +327,7 @@ export function respond(before: Memory, heard: string, f: Facts): Reply {
     case "block":
     case "named": {
       const wants = intent.kind === "block" ? intent.report : m.pending?.kind === "who_to_block" && m.pending.report;
-      const who = f.players.find((p) => p.firstName === intent.name) ?? (intent.kind === "block" ? player(m.about) : null);
+      const who = known.find((p) => p.firstName === intent.name) ?? (intent.kind === "block" ? player(m.about) : null);
       if (!who) return reply("I'm listening. Who do you mean? Say their first name.", { pending: { kind: "who_to_block", report: wants } });
       return reply(`${wants ? "I'm sorry that happened. " : ""}Stop matching you with ${who.firstName}${wants ? " and send this to a person at Rally" : ""}? They won't be told.`,
         { pending: { kind: "block", playerId: who.id, report: wants }, about: who.id });
@@ -413,7 +417,7 @@ export function respond(before: Memory, heard: string, f: Facts): Reply {
     }
 
     case "ask": {
-      const who = f.players.find((x) => x.firstName === intent.name) ?? player(m.about);
+      const who = known.find((x) => x.firstName === intent.name) ?? player(m.about);
       if (!who) return reply(DONT_KNOW + " Ask me to find you a match first.");
       const n = who.firstName;
       if (intent.about === "private") return { ...reply(`I don't share that. You'll see ${n}'s name, level and court.`), card: keep() };
@@ -489,7 +493,7 @@ export function respond(before: Memory, heard: string, f: Facts): Reply {
     }
 
     case "rematch": {
-      const id = f.players.find((p) => p.firstName === intent.name)?.id ?? played?.opponentId ?? m.about;
+      const id = known.find((p) => p.firstName === intent.name)?.id ?? played?.opponentId ?? m.about;
       return id && player(id) ? withPlayer(id, intent.when) : offerNext({ when: intent.when, maxMiles: null }, []);
     }
 

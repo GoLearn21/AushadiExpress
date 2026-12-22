@@ -18,6 +18,8 @@ export type CardView = {
   title: string;
   /** A small line above or beside the title. */
   over?: string;
+  /** The one fact this card is about, when it isn't a person. */
+  line?: string;
   person?: PersonView;
   when?: WhenView;
   where?: string;
@@ -103,7 +105,7 @@ export function viewCard(card: Card, memory: Memory, f: Facts, photos: Photos = 
     }
     case "availability": {
       const asking = pending?.kind === "availability";
-      return { kind: "availability", title: "Your free time", over: upper(card.says), choices: asking ? [["Save it", "yes"], ["Change it", "no"]] : [], filled: true,
+      return { kind: "availability", title: "Your free time", line: upper(card.says), choices: asking ? [["Save it", "yes"], ["Change it", "no"]] : [], filled: true,
         ...(!asking && { note: "Saved. You can change it any time by saying so." }) };
     }
     case "score": {
@@ -115,7 +117,7 @@ export function viewCard(card: Card, memory: Memory, f: Facts, photos: Photos = 
     }
     case "my_record": {
       const { standing, played, own } = f.me.commitment;
-      return { kind: "record", title: "Your record", over: `Kept ${own.kept} of ${own.counted}`, bar: { kept: own.kept, counted: own.counted }, choices: [], filled: false,
+      return { kind: "record", title: "Your record", line: `Kept ${own.kept} of ${own.counted}`, bar: { kept: own.kept, counted: own.counted }, choices: [], filled: false,
         person: { name: "You", standing: standingLabel(f.me.commitment), earned: standing === "reliable", level: "", photo: null },
         note: `Only you see misses. Other players see ${standing === "reliable" ? `Reliable and ${played} matches` : `${played} matches`}.` };
     }

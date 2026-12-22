@@ -1,39 +1,42 @@
 /**
  * The Talk screen. One turn at a time: Rally speaks, then listens, then speaks.
- * What to say and do is decided by the domain's `respond`; this file only runs the turn.
+ * What to say and do is decided behind `Talk`; this file only runs the turn.
  * Tapping a button and typing go through the same path as speech.
  *
  * Every turn owns an AbortController. Starting another turn aborts it, and an aborted turn does
  * nothing more: words said to an old question must never answer a new one.
  */
-import { expecting, greet, respond, type Card, type Memory } from "@rally/domain/voice/brain";
+import type { Turn } from "@rally/domain/voice/view";
 import { ball, type Mood } from "./ball.js";
-import { el, inviteCard, quickReplies, render, type Choice } from "./cards.js";
-import type { World } from "./demo.js";
+import { chip, el, inviteCard, render, type LoadPhoto } from "./cards.js";
 import type { Ears } from "./ears.js";
 import type { Mouth } from "./mouth.js";
+import type { Talk } from "./talk.js";
 
 const LABEL: Record<Mood, string> = { idle: "Tap to talk", listening: "Listening", thinking: "One second", speaking: "Tap to interrupt" };
 const NAME: Record<Mood, string> = { idle: "Talk to Rally", listening: "I've finished talking", thinking: "Stop", speaking: "Interrupt Rally" };
-const STARTERS: Choice[] = [["Find me a match", "find me a match"], ["What's next?", "what's my next match"], ["My record", "how am I doing"], ["Invite a friend", "invite a friend"]];
 /** How much quiet means "finished". Cutting people off is worse than a short wait (research/22). */
 const QUIET = { answer: 900, open: 1300, driving: 1600 };
 
-const met = {
-  before() { try { return localStorage.getItem("rally-met") !== null; } catch { return false; } },
-  now() { try { localStorage.setItem("rally-met", "1"); } catch { /* a private window greets again */ } },
+export type TalkScreen = {
+  ears: Ears | null; mouth: Mouth; talk: Talk;
+  /** A line under everything, e.g. that this is a demo. */
+  note?: string;
+  photo?: LoadPhoto;
+  inviteLink?: () => Promise<string>;
+  /** Shown at the end of the header. */
+  menu?: Node[];
 };
 
-export function startTalk(root: HTMLElement, { ears, mouth, world, note }: { ears: Ears | null; mouth: Mouth; world: World; note: string }) {
-  const opening = greet(world.facts(), [], !met.before());
-  let memory: Memory = opening.memory;
-  let card: Card = opening.card;
+/** Returns a function that takes the screen down. */
+export function startTalk(root: HTMLElement, { ears, mouth, talk, note, photo, inviteLink = async () => location.origin, menu = [] }: TalkScreen): () => void {
+  let now: Turn | null = null;
+  let driving = false;
   let live = false;              // the hands-free conversation is on
   let turn = new AbortController();
   let finish = new AbortController(); // "I've finished talking", for the turn that is listening
   let mood: Mood = "idle";
   let greeted = false;
-  let inviting = false;
   let canHear = ears !== null;   // false only once the phone has refused the microphone
   let ready: Promise<void> | null = null;
 
@@ -48,12 +51,12 @@ export function startTalk(root: HTMLElement, { ears, mouth, world, note }: { ear
   const heard = el("p", "heard");
   const slot = el("section", "slot"); slot.setAttribute("aria-label", "Details");
   const chips = el("div", "chips");
-  const input = el("input"); input.id = "say"; input.placeholder = "Or type it"; input.autocomplete = "off"; input.enterKeyHint = "send"; input.setAttribute("aria-label", "Type instead of talking");
+  const input = el("input"); input.id = "say"; input.placeholder = "Or type it"; input.autocomplete = "off"; input.maxLength = 300; input.enterKeyHint = "send"; input.setAttribute("aria-label", "Type instead of talking");
   const send = el("button", "", "Send"); send.type = "submit";
   const form = el("form", "type", input, send);
   const main = el("main", "", el("div", "court"), orb, el("div", "status", label, end), said, whole, heard, slot);
-  const invite = inviteCard();
-  root.replaceChildren(el("header", "", el("h1", "", "Rally"), drive), main, el("footer", "", chips, form, el("p", "demo", note)));
+  let invite: HTMLElement | null = null;
+  root.replaceChildren(el("header", "", el("h1", "", "Rally"), drive, ...menu), main, el("footer", "", chips, form, ...(note ? [el("p", "demo", note)] : [])));
 
   function show(m: Mood, text = LABEL[m]) {
     mood = m; visual.mood(m);
@@ -62,25 +65,29 @@ export function startTalk(root: HTMLElement, { ears, mouth, world, note }: { ear
     end.hidden = !live;
   }
   function tell(full: string, brief = full) {
-    said.textContent = card.show === "none" || card.show === "help" ? full : brief;
+    said.textContent = brief;
     // Its own voice is already saying it; two voices at once help nobody.
     whole.setAttribute("aria-live", live ? "off" : "polite");
     whole.textContent = full;
   }
 
-  function paint() {
-    const f = world.facts();
+  function paint(t: Turn | null) {
     const refocus = slot.contains(document.activeElement) || chips.contains(document.activeElement);
-    document.body.classList.toggle("driving", f.driving);
-    drive.textContent = f.driving ? "I'm parked" : "I'm driving";
-    drive.hidden = !canHear && !f.driving;
-    const next = f.driving ? null : inviting ? invite : render(card, memory, f, tapped);
+    if (t) driving = t.driving;
+    document.body.classList.toggle("driving", driving);
+    drive.textContent = driving ? "I'm parked" : "I'm driving";
+    drive.hidden = !canHear && !driving;
+    const next = driving || !t ? null : t.invite ? (invite ??= inviteCard(inviteLink)) : t.card && render(t.card, (w) => void tapped(w), photo);
     slot.replaceChildren(...(next ? [next] : []));
     document.body.classList.toggle("carded", next !== null);
-    const offer = f.driving ? [] : next === null || card.show === "help" ? quickReplies(memory, f) ?? [...(f.saved.length ? [[`Check ${f.saved.length} saved`, "what's saved"] as Choice] : []), ...STARTERS] : [];
-    chips.replaceChildren(...offer.map(([text, words]) => { const b = el("button", "", text); b.type = "button"; b.onclick = () => void tapped(words); return b; }));
+    chips.replaceChildren(...(t && !t.invite ? t.chips.map((c) => chip(c, (w) => void tapped(w))) : []));
     if (refocus) { const h = slot.querySelector<HTMLElement>("h2"); if (h) { h.tabIndex = -1; h.focus(); } else orb.focus(); }
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", f.driving ? "#000000" : getComputedStyle(document.documentElement).getPropertyValue("--clay").trim());
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", driving ? "#000000" : getComputedStyle(document.documentElement).getPropertyValue("--clay").trim());
+  }
+  function take(t: Turn) {
+    now = t;
+    heard.textContent = t.heard ? `“${t.heard}”` : "";
+    paint(t); tell(t.say, t.brief);
   }
 
   const newTurn = () => { turn.abort(); turn = new AbortController(); return turn.signal; };
@@ -91,15 +98,26 @@ export function startTalk(root: HTMLElement, { ears, mouth, world, note }: { ear
   }
 
   /** One exchange. Returns false when the conversation should close. */
-  async function answer(words: string, signal: AbortSignal): Promise<boolean> {
+  async function answer(words: string, signal: AbortSignal, typed: boolean): Promise<boolean> {
     heard.textContent = `“${words}”`;
-    const r = respond(memory, words, world.facts());
-    memory = r.memory; card = r.card; greeted = true;
-    r.effects.forEach(world.apply);
-    inviting = r.effects.some((e) => e.do === "open_invite");
-    paint(); tell(r.say, r.brief);
-    if (live) await speak(r.say, signal);
-    return !r.effects.some((e) => e.do === "end");
+    show("thinking");
+    let t: Turn;
+    try { t = await talk.say(words, { typed }); }
+    catch (e) {
+      if (signal.aborted) return false;
+      // Nothing was done. Say that, keep the screen, and leave the words where they can be sent again.
+      const why = e instanceof Error && e.message ? e.message : "I couldn't reach Rally. Nothing was sent.";
+      tell(why); if (typed) input.value = words;
+      if (live) await speak(why, signal);
+      return false;
+    }
+    greeted = true;
+    // An answer to something they have already talked over is still what is true now, so it is shown
+    // but never spoken.
+    if (signal.aborted) { if (!now || t.turn > now.turn) take(t); return false; }
+    take(t);
+    if (live) await speak(t.say, signal);
+    return !t.end;
   }
 
   /** Loads the listening model once, in the background, and shows the wait honestly. */
@@ -123,9 +141,8 @@ export function startTalk(root: HTMLElement, { ears, mouth, world, note }: { ear
         if (signal.aborted) return;
         show("listening"); mouth.chime("open");
         finish = new AbortController();
-        const { driving } = world.facts();
         words = await ears.listen({
-          quietMs: driving ? QUIET.driving : expecting(memory) === "anything" ? QUIET.open : QUIET.answer,
+          quietMs: driving ? QUIET.driving : now?.expecting === "anything" ? QUIET.open : QUIET.answer,
           onLevel: visual.level, onClosed: () => { if (!signal.aborted) show("thinking"); },
           finish: finish.signal, signal,
         });
@@ -133,13 +150,13 @@ export function startTalk(root: HTMLElement, { ears, mouth, world, note }: { ear
       if (signal.aborted) return;
       if (words === null) {
         // At the wheel sound is the only channel, so say what is happening before going quiet.
-        if (!world.facts().driving) return close();
+        if (!driving) return close();
         if (++silences > 1) { await speak("Tap anywhere when you want me.", signal); if (!signal.aborted) close(); return; }
-        await speak(memory.lastSaid, signal);
+        await speak(now?.say ?? "", signal);
         continue;
       }
       silences = 0;
-      const goOn = await answer(words, signal);
+      const goOn = await answer(words, signal, false);
       if (signal.aborted) return;
       if (!goOn) return close();
     }
@@ -150,9 +167,10 @@ export function startTalk(root: HTMLElement, { ears, mouth, world, note }: { ear
   function cannotHear(e: unknown) {
     const refused = e instanceof DOMException && ["NotAllowedError", "NotFoundError", "SecurityError"].includes(e.name) || !navigator.mediaDevices;
     if (refused) canHear = false;
-    close(); card = { show: "none" };
-    if (refused && world.facts().driving) world.apply({ do: "driving", on: false });
-    paint(); show("idle", refused ? undefined : "Tap to try again");
+    close();
+    if (refused && driving) { void tapped("I'm parked"); return; }
+    paint(now); // whatever is being asked can still be tapped
+    show("idle", refused ? undefined : "Tap to try again");
     tell(refused ? "I can't use the microphone here. Typing and tapping do everything talking does." : "Listening didn't start. Tap to try again, or type.");
   }
 
@@ -162,18 +180,23 @@ export function startTalk(root: HTMLElement, { ears, mouth, world, note }: { ear
     void awake(true);
     const signal = newTurn();
     getReady().catch(() => {}); // converse() awaits it and deals with a failure
-    if (words !== null) { if (!(await answer(words, signal))) { if (!signal.aborted) close(); return; } }
+    if (words !== null) { if (!(await answer(words, signal, true))) { if (!signal.aborted) close(); return; } }
     else {
       // The first tap says what is on screen; later ones pick up an open question or start afresh.
-      if (greeted && memory.pending === null) {
-        const f = world.facts();
-        if (f.saved.length && !f.driving) { await answer("what's saved", signal); if (!signal.aborted) await converse(signal); return; }
-        const g = greet(f, memory.handled); memory = g.memory; card = g.card; inviting = false; heard.textContent = ""; paint(); tell(g.say, g.brief);
+      if (!now || greeted && now.expecting === "anything") {
+        if (now?.saved && !driving) { await answer("what's saved", signal, true); if (!signal.aborted) await converse(signal); return; }
+        show("thinking");
+        if (!(await opened())) { if (!signal.aborted) close(); return; }
+        if (signal.aborted) return;
       }
-      greeted = true; met.now();
-      await speak(memory.lastSaid, signal);
+      greeted = true;
+      await speak(now!.say, signal);
     }
     if (!signal.aborted) await converse(signal);
+  }
+  async function opened(): Promise<boolean> {
+    try { take(await talk.open()); return true; }
+    catch (e) { tell(e instanceof Error && e.message ? e.message : "I can't reach Rally right now. Tap to try again."); return false; }
   }
 
   function press() {
@@ -187,26 +210,29 @@ export function startTalk(root: HTMLElement, { ears, mouth, world, note }: { ear
   orb.onclick = press;
   end.onclick = close;
   // Driving, the whole screen is the button.
-  main.onclick = (e) => { if (world.facts().driving && !orb.contains(e.target as Node)) press(); };
+  main.onclick = (e) => { if (driving && !orb.contains(e.target as Node)) press(); };
 
   /** A tap or typed words. If the hands-free conversation is on, it carries on afterwards. */
   async function tapped(words: string) {
     mouth.unlock();
     const signal = newTurn();
-    const goOn = await answer(words, signal);
+    const goOn = await answer(words, signal, true);
     if (signal.aborted) return;
     if (!live) show("idle"); else if (!goOn) close(); else await converse(signal);
   }
 
   form.onsubmit = (e) => { e.preventDefault(); const words = input.value.trim(); input.value = ""; if (words) void tapped(words); };
   drive.onclick = () => {
-    if (world.facts().driving) return void tapped("I'm parked");
-    // Driving mode is voice only, so it starts talking and listening straight away.
-    mouth.unlock(); void begin("I'm driving");
+    if (driving) return void tapped("I'm parked");
+    // Driving mode is voice only, so it starts talking and listening straight away. The screen
+    // empties at once: that must not wait for a signal.
+    driving = true; paint(null); mouth.unlock(); void begin("I'm driving");
   };
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && live) close(); });
+  const escape = (e: KeyboardEvent) => { if (e.key === "Escape" && live) close(); };
   // Never listen from a pocket or behind another app.
-  document.addEventListener("visibilitychange", () => { if (document.hidden && live) close(); });
+  const hidden = () => { if (document.hidden && live) close(); };
+  document.addEventListener("keydown", escape);
+  document.addEventListener("visibilitychange", hidden);
 
   let lock: WakeLockSentinel | null = null;
   async function awake(on: boolean) {
@@ -216,6 +242,11 @@ export function startTalk(root: HTMLElement, { ears, mouth, world, note }: { ear
     } catch { /* the phone may say no; the conversation still works */ }
   }
 
-  paint(); tell(opening.say, opening.brief);
-  show("idle");
+  paint(null); show("idle");
+  void opened();
+  return () => {
+    if (live) close(); else newTurn();
+    document.removeEventListener("keydown", escape); document.removeEventListener("visibilitychange", hidden);
+    document.body.classList.remove("driving", "carded");
+  };
 }
