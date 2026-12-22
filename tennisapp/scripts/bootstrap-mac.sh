@@ -266,7 +266,7 @@ fi
 # ── done ─────────────────────────────────────────────────────────────────────
 printf '\n%s────────────────────────────────────────────────────────%s\n' "$DIM" "$Z"
 printf '%sBootstrap complete%s\n\n' "$B" "$Z"
-printf '  TypeScript suites   %s  (expect 43 tests)\n' "$TS_RESULT"
+printf '  TypeScript suites   %s  (expect 565 tests)\n' "$TS_RESULT"
 printf '  Kotlin reference    %s  (expect 94 tests)\n' "$KT_RESULT"
 printf '\n  Open a NEW terminal (so ~/.zshrc is picked up), then:\n\n'
 printf '      cd %s\n' "$REPO"

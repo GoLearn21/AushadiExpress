@@ -14,16 +14,20 @@ export type Mouth = {
 export function deviceVoice(): Mouth {
   let ctx: AudioContext | null = null;
   const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
+  // Some browsers list their voices late, and only once asked.
+  const voices = !synth || synth.getVoices().length ? Promise.resolve() : new Promise<void>((done) => {
+    synth.addEventListener("voiceschanged", () => done(), { once: true }); setTimeout(done, 1500);
+  });
 
   return {
     unlock() {
       ctx ??= new AudioContext();
       void ctx.resume();
-      synth?.getVoices();
     },
 
-    say(text, signal) {
-      if (!synth || synth.getVoices().length === 0 || signal.aborted) return Promise.resolve();
+    async say(text, signal) {
+      await voices;
+      if (!synth || synth.getVoices().length === 0 || signal.aborted) return;
       return new Promise((resolve) => {
         const u = new SpeechSynthesisUtterance(text);
         u.lang = "en-US"; u.rate = 1.05;

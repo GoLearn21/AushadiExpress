@@ -8,7 +8,7 @@ product: mobile web first on Vercel + Supabase, store shells next, native UI onl
 1. `HANDOFF.md` — state of the project and how to start
 2. `docs/analysis/STATE-OF-PLAY.md` — what is decided, built, wrong, and open
 3. `CONTEXT.md` — the vocabulary; use these words and no synonyms
-4. `.scratch/rally-phase1/spec.md` — the spec (137 stories, two seams)
+4. `.scratch/rally-phase1/spec.md` — the spec (143 stories, two seams)
 5. The open tickets in `.scratch/rally-phase1/issues/` — take the lowest-numbered one whose blockers are done
 
 ADRs (`docs/decisions/adr/ADR-INDEX.md`) are immutable. To change one, write a new one that

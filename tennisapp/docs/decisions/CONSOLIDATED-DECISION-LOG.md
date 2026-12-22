@@ -19,6 +19,8 @@
 
 **Root cause of the error:** Claude's research agent was blocked from `apps.apple.com`, `itunes.apple.com`, and `play.google.com` by the session egress proxy and inferred from `tenisime.pl`, which was behind the app. The website's "free, no ads" copy also misled on the paid tier.
 
+**Update 2026-12-22:** confirmed live on the US App Store, with Watch scoring and an AI coach at $6.99 a month or $34.99 a year (`research/19`).
+
 **Standing status:** Tenisime is a **live direct competitor and reference implementation**, to be studied, not dismissed.
 
 ### C2. "Six products starved in empty cities" — Claude overstated. ✅ CORRECTED

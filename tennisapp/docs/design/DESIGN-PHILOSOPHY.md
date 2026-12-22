@@ -104,6 +104,14 @@ trustNeutral        #9A9AA4     #6E675D       reliability uses ONLY these two
 (the Strava rule). The semantic trio is for **outcomes and time-criticality only** — never for
 reliability, never for a system error the user did not cause.
 
+### The Talk screen: clay, chalk and one ball (2026-12-22, ADR-037)
+
+The front door has its own surface: a clay court from above, one chalk baseline, and a tennis ball that is the only
+control. The ball's seam is the voice: it moves with the player's own loudness while listening. Tokens `clay`,
+`chalk`, `paper` and `ball` are in `tokens.json` with tested pairs. Rules: the ball is the only yellow thing except the
+small Reliable mark; when a card appears the ball steps back; driving mode is black with nothing to read; reduced
+motion keeps the seam still and says the state in words. The rest of the app keeps the accent and greys above.
+
 ### Type — one family, tabular numerals mandatory on numbers
 
 ```
@@ -205,6 +213,6 @@ offer deadline is extendable.
 
 Not confetti. Not a blurred avatar (a photo is a safety requirement before the first confirmed
 match). Not a "98% match" badge. Not a wake word. Not three cards to compare. Not a dashboard.
-Not a chat window.
+Not a chat window: the Talk screen shows one line and one card, never a transcript.
 
 **Premium is the absence of everything that made the sixteen other apps feel like software.**

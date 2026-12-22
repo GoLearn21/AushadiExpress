@@ -145,7 +145,7 @@ tuned daily. Native is earned at the city gate.
 
 40. As a Player, I want a Ticket that shows the date large, the Court, the opponent, who hosts, who brings balls, and exactly where to meet, so that the non-tennis reasons first matches fail are removed.
 41. As a Player, I want to confirm by 8pm the evening before, a fixed anchor, so that I know when I am being asked and the other player knows when to expect it.
-42. As a Player, I want Reliability shown on the Ticket — both players, one row, as a label — and never on the Offer, so that a new player's history is not a decline trigger.
+42. As a Player, I want an earned "Reliable" mark, or a plain count of matches played, on both the Offer and the Ticket, and never a miss, rate or warning about anyone, so that keeping commitments is visible and a new player's history is not a decline trigger. (Amended by ADR-038.)
 43. As a Player, I want contact details exchanged only on mutual confirmation, so that I never give a stranger my number for a match that does not happen.
 44. As a Player, I want no free-text messaging anywhere, so that I am never faced with an empty text box and a stranger.
 45. As a Player whose opponent misses the 8pm confirmation, I want the match released and a new Offer sent, so that silence is a signal rather than a wait.
@@ -183,10 +183,10 @@ tuned daily. Native is earned at the city gate.
 
 69. As a Player, I want to propose a new time from the match card, drawn from our mutual Slots, with no free text, so that moving a match is not a negotiation.
 70. As a Player, I want my opponent to accept or counter with a tap, so that a reschedule is two decisions and not a conversation.
-71. As a Player, I want the cancellation ladder — free beyond 24 hours, noted at 12–24, counted under 1, counted in full for a no-show — visible before I commit, so that the rules are never a surprise.
+71. As a Player, I want the cancellation ladder — free beyond 12 hours, half a miss from 1 to 12, three quarters inside the last hour, a full miss for a no-show — visible before I commit, so that the rules are never a surprise.
 72. As a Player, I want a rain state with zero Reliability weight, a forecast push twelve hours out, and a one-tap re-offer, so that a washed-out match is replaced rather than apologised for.
 73. As a Player who arrives at an occupied Court, I want a "court taken" report that holds the pairing and proposes the nearest alternative, so that the Match survives the Facility.
-74. As a Player who reschedules often, I want that stated as a fact — "reschedules often" — and never coloured as a warning, so that Reliability informs without shaming.
+74. As a Player who reschedules often, I want to see that on my own record only, so that Reliability informs me without shaming me. (Amended by ADR-038.)
 
 ### Safety
 
@@ -252,7 +252,7 @@ tuned daily. Native is earned at the city gate.
 
 113. As the Matcher, I want a per-Player weekly Offer budget, so that declining is free but enumerating a Market is not.
 114. As a Player who reports someone, I want an immediate mutual soft-block, a severity class, de-duplication per pair, and a 48-hour human SLA, so that a report acts before it is reviewed.
-115. As the Operator, I want a Dispute unresolved after fourteen days to default to voided with zero rating weight and full Reliability weight, so that the queue cannot grow without bound.
+115. As the Operator, I want a Dispute unresolved after fourteen days to default to voided with zero rating weight and zero Reliability weight, so that nobody is marked down on an unproven claim and the queue cannot grow without bound.
 116. As the Operator, I want same-pair rematch damping and invite rate limits, so that two players cannot farm rating or the invite loop.
 
 ### The Operator at scale
@@ -427,9 +427,11 @@ from day one. `job_run`, `matcher_pass`, `market_stats`, `notification_delivery`
 
 ### Voice
 
-- The provider-neutral session adapter and claim-gated router are ported to TypeScript and
-  exercised by a throwaway prototype of the three scoped moments. No voice surface is reachable by
-  a Player in Phase 1.
+Superseded by ADR-037 on 2026-12-22. Voice is the front door: one Talk screen, one turn at a time, a tap or typed twin
+for every spoken action. The conversation is a pure function in `domain/src/voice` (words, memory and facts in; one
+sentence, one card and a list of effects out). A spoken yes asks another player; the evening-before tap binds.
+While driving, speech only saves. Listening and speaking sit behind two small interfaces and use open-source
+models. Tickets 27 to 34.
 
 ## Testing Decisions
 
@@ -465,13 +467,22 @@ from day one. `job_run`, `matcher_pass`, `market_stats`, `notification_delivery`
 ## Out of Scope
 
 Native iOS and Android apps, and the CMP-versus-SwiftUI spike — both at the city gate. Any
-Player-reachable voice or text agent. The in-app deposit rail — any deposit arm runs through a
+An agent that writes its own sentences, statistics or coaching. The in-app deposit rail — any deposit arm runs through a
 web checkout link from match two. Free-text messaging of any kind. Doubles, partner finding,
 tournaments, ladders beyond the Phase 1 loop, public profiles, social feed, achievements,
 training journal, court booking integration, third-party rating import, video, wearables, AI
 coaching, tactical analytics, a club admin portal, a rich web dashboard beyond the Operator
 console. The ruleset-version recompute machinery for the ledger. Row-level security as an
 authorisation system. Realtime subscriptions. Any second cluster.
+
+### Stories added 2026-12-22 (voice first)
+
+138. As a Player, I want to tap once and say what I want in my own words, so that finding a match takes seconds.
+139. As a Player, I want to hear who is waiting for my answer before anything else, so that nobody is left hanging.
+140. As a Player, I want everything I can say to also be a button or typed, so that I can use Rally in a quiet or loud place, or without speaking at all.
+141. As a Player who is driving, I want Rally to save what I say and send nothing until I tap, so that I never act on a mistake at the wheel.
+142. As a Player, I want Rally to say "I don't have that" rather than guess, so that I can trust what it does say.
+143. As a Player, I want to see exactly how my own Reliable mark is earned, so that I know what to do to get it.
 
 ## Further Notes
 

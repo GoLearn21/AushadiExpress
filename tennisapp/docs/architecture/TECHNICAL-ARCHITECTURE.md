@@ -655,7 +655,7 @@ Mitigations: never store a naive local timestamp; all date arithmetic on the ser
 
 **Infrastructure:** no microservices · no Kubernetes · no GraphQL layer · no multi-region · no read replicas at launch
 **Data:** no system-wide event sourcing (event-source the result/rating path only) · no CRDTs · no vector DB / RAG · no warehouse/dbt/Snowflake · no sharding at launch (just `market_id`)
-**AI:** no fine-tuning or self-hosted models (no labelled data, no eval baseline — every gain for two years is in tool design, evidence tiers, and context management, not weights) · **no autonomous agent actions** · no voice at launch · no free-form long-term agent memory · no ML matchmaking at v1
+**AI:** no fine-tuning or self-hosted models (no labelled data, no eval baseline — every gain for two years is in tool design, evidence tiers, and context management, not weights) · **no autonomous agent actions** · ~~no voice at launch~~ (voice is the front door: ADR-037) · no free-form long-term agent memory · no ML matchmaking at v1
 **Product:** no under-18 · no social feed, video, coaching marketplace, or commerce · no multi-sport generalisation (keep `sport` as a column, build only tennis) · no web-first anything · no realtime WebSocket layer · **no IAP for season passes** · no custom map tiles · no white-label club portal until three clubs have asked and paid
 **Process:** no custom admin framework · no custom flags/A-B · no custom observability stack
 

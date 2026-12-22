@@ -40,8 +40,8 @@ describe("understands what the speech model actually returned", () => {
 
 describe("answers in context", () => {
   it("a yes with a change is a change, not a yes", () => {
-    expect(u("yes but can we do Sunday", "yes_or_no")).toMatchObject({ kind: "find", when: { days: [5] } });
-    expect(u("no, Thursday after six", "yes_or_no")).toMatchObject({ kind: "find", when: { days: [2], fromMinute: 1080 } });
+    expect(u("yes but can we do Sunday", "yes_or_no")).toMatchObject({ kind: "other_time", when: { days: [5] } });
+    expect(u("no, Thursday after six", "yes_or_no")).toMatchObject({ kind: "other_time", when: { days: [2], fromMinute: 1080 } });
   });
   it("cancelling needs the word; a bare yes is not enough", () => {
     expect(u("yes", "cancel_confirmation").kind).not.toBe("cancel_confirmed");

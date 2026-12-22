@@ -49,10 +49,14 @@ inverted to favour easier opponents, and a player is never moved down.
 _Avoid_: onboarding matches, calibration, provisional period
 
 **Reliability**:
-Whether a player does what they committed to — measured as confirmed-to-played, with late
-reschedules counted. Always rendered as a label, never a number, and never coloured as a
-warning.
-_Avoid_: reputation, trust score, rating (overloaded — see Rating)
+Whether a player does what they committed to, estimated from recorded match outcomes. Publicly it is only the earned mark "Reliable" or a count of matches played; misses are private (ADR-038).
+_Avoid_: commitment score, reliability percentage, flaky, unreliable
+
+**Driving mode**:
+The Talk screen with nothing to read, where speech only saves. What was saved waits for a tap once parked.
+
+**Ask**:
+One player's request to play another at a stated time and court. A spoken yes sends or accepts an ask; it does not bind. Commitment is still the evening-before confirmation.
 
 ### Place and time
 

@@ -28,8 +28,9 @@ export class Endpointer {
     this.elapsed += frameMs;
     if (this.elapsed <= LEARN_MS) this.floor = Math.min(this.floor, level);
     const loud = level > Math.max(0.01, this.floor * 2.5);
-    // Then followed quickly downwards and slowly upwards.
-    if (!loud) this.floor += (level - this.floor) * (level < this.floor ? 0.3 : 0.05);
+    // Then followed quickly downwards and slowly upwards. Speech dips between syllables and pulls it
+    // back down; a steady roar does not, so in the end it counts as the room.
+    this.floor += (level - this.floor) * (level < this.floor ? 0.3 : loud ? 0.01 : 0.05);
 
     if (loud) { this.spoken += frameMs; this.quiet = 0; }
     else { this.quiet += frameMs; if (!this.started && this.quiet > 200) this.spoken = 0; }

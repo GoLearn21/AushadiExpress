@@ -4,6 +4,7 @@ import type { Commitment } from "../commitment.js";
 import type { Offer, Rating } from "../match.js";
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+export const dayName = (weekday: number) => DAY_NAMES[weekday]!;
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 export const word = (n: number) => WORDS[n] ?? String(n);
 

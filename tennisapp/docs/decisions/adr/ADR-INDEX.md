@@ -934,6 +934,8 @@ arrives, its domain already exists and already passes.
 
 ## ADR-033 — Voice: adapter and prototype in Phase 1, user-facing in Phase 2 {#adr-033}
 
+> **Superseded by ADR-037, 2026-12-22.** Kept unedited below as the record.
+
 **Status.** Accepted 2026-09-04.
 
 **Context.** The PRD forbids an AI agent in Phase 1 (*"nothing that even looks like one"*), and
@@ -1210,3 +1212,115 @@ presence no longer waits for the native decision). Recorded for veto: silence co
 first submission. What would reverse it: a rejection under guideline 4.2 that survives a resubmit
 with push and share present — in which case ticket 25 becomes the SwiftUI branch of the ADR-031
 spike, pulled forward.
+
+---
+
+## ADR-037: Voice is the front door
+
+**Context.** The founder asked for a product that works like ChatGPT's voice mode: open, tap, talk,
+hands-free, for every player. ADR-033 kept voice away from players in Phase 1. It was taken under
+the delegated governor role after the founder left the voice questions unanswered, and it said it
+could be vetoed with one word. This is that veto. Evidence: `research/19` to `28`, each checked by
+an independent verifier.
+
+**Decision.**
+
+1. **One screen, one control, six jobs.** Find a match, answer an ask, say when you're free, confirm or
+   cancel, say you're running late, report a score. Tap the ball and talk. Rally answers in one or two
+   sentences and shows one card. Every spoken action has a button and can be typed; voice is never the
+   only way.
+2. **People waiting for an answer come first.** Opening Rally reads out asks you have received
+   before it offers to find you someone. In the one public dataset found (San Francisco), 70% of
+   1,094 requests got no visible reply: answers are the scarce resource, not requests.
+3. **A spoken yes can send an ask or accept one only while parked, and only just after Rally has read
+   back who, when and where.** Anything mixed ("yes, but", "not yet") is asked again and never counted as a yes. The offer is
+   checked again at that moment. The binding step stays the evening-before confirmation, a tap.
+   Cancelling needs the words "cancel it". This replaces ADR-033's "voice proposes, a tap commits".
+4. **At the wheel, speech only saves.** Driving mode shows nothing to read. Asks, answers, scores
+   and invites wait until you are parked, then come back one at a time. The one exception is "I'm running late", which commits
+   nobody. We say "hands-free", never "safe": the evidence on hands-free crash risk is disputed.
+5. **No wake word of our own, no background listening.** The microphone opens on a tap and closes
+   after each turn. Saying a phrase to start uses the phone's assistant: "Hey Siri, call" our number
+   first, App Shortcuts in the iOS shell later.
+6. **Code decides, models only listen and speak.** A deterministic parser maps words to a closed
+   list of intents; the matcher ranks; sentences are built only from server facts (ADR-007 holds).
+   A small open model may later fill slots when the parser is unsure. It never picks a person,
+   states a rating or writes a sentence.
+7. **Open-source speech, behind two small interfaces.** `Ears.listen() -> text` and
+   `Mouth.say(sentence)`. Listening: for the pilot, open-source Whisper large-v3-turbo run by a hosting company
+   (Groq first, a second one ready). The on-phone Moonshine model (MIT) powers the prototype and
+   replaces hosting only if it passes ticket 28: the package is no longer maintained, its engine has a
+   reported multi-gigabyte memory problem in Safari, and Safari deletes stored models after seven idle days. Speaking: Phonon 31M (Apache-2.0), pre-rendered clips where the sentence is known in
+   advance and live rendering otherwise. The phone's built-in voice is for the prototype only: on
+   iOS 27 it silences an open microphone.
+8. **Turn-based.** Listen, then think, then speak; a tap interrupts. No media server, no socket, no
+   GPU. Talking over Rally is considered only after it passes tests on real phones.
+
+9. **The server ranks; the phone sees one Offer.** Only the fields shown or spoken are sent, never other
+   players' schedules or records. Offers that meet rules agreed in advance go out automatically, with a
+   sample reviewed; both players' level limits apply.
+10. **The mark is said aloud on an Offer when it has been earned**, and nothing is said when it has
+    not beyond matches played. Rally introduces itself as an automated voice on first use.
+11. **Web first, parked or courtside.** Driving is tried with 10 to 20 pilot players and a phone number before it is
+    promised to anyone. Pilot notifications are text messages with a link; push arrives with the store app.
+
+**Status.** Accepted 2026-12-22 at the founder's direction. **Supersedes ADR-033.** Amends PRD §4 and
+§9 ("no AI agent"): the ban on generated statistics and coaching stands. Amends ADR-008 (the
+confirmation card may be spoken; the binding tap is unchanged). Amends TECHNICAL-ARCHITECTURE §11: a
+model may run on the player's phone; we still host none.
+
+**Consequences.** Ticket 22 is replaced by 27 to 34. Voice is a better door, not a moat: it does not create
+players, and ChatGPT already books and calls. The moat stays local density and the show-up record.
+
+**Alternatives rejected.** *ElevenLabs or OpenAI realtime now*: 8 to 60 times the cost of the open
+pipeline per session and no better at the actual job. *An open speech-to-speech model*: the one that
+can call tools gets arguments right 42% of the time by its maker's own figure. *An LLM running the
+conversation*: it can invent; a wrong day costs someone a morning.
+
+**Confidence: 85%.** Would raise it: the phone test in ticket 28. Would reverse it: under a third of pilot
+players using voice in their second week. Then the same cards and buttons are the product.
+
+---
+
+## ADR-038: The commitment grade is one earned mark, from recorded events
+
+**Context.** The founder asked that commitment to play be graded, evidence-based and reliable.
+Earlier documents fix what reliability means but contain no formula, prior or threshold.
+
+**Decision.** Each accepted match ends as kept, missed or not counted. A private estimate starts at 4 kept
+and 1 missed, and old evidence halves in weight every 180 days.
+
+| What happened | Counts as |
+|---|---|
+| Played, including a retirement or running out of court | kept |
+| Cancelled 12 hours ahead or more, rain, closed court, injury, felt unsafe, opponent pulled out, unresolved | nothing |
+| Cancelled 1 to 12 hours before | half a miss |
+| Ignored the evening-before confirmation | 0.6 of a miss, so cancelling that evening always costs less |
+| Cancelled in the last hour | three quarters of a miss |
+| No-show, uncontested for 72 hours or upheld | one miss |
+
+- **Reliable** is shown when we are at least 80% sure the true rate is 80% or better, after five counted
+  results against three different opponents. It is easier to keep than to earn (70%).
+- Repeat matches with one opponent count less, so two friends cannot farm it.
+- **Everyone else shows matches played, or "New to Rally".** Nobody is ever labelled unreliable. Misses,
+  rates and reasons are private to the player who made them, and Rally will not say them aloud
+  however it is asked.
+- **Two no-shows in twelve months pause a player**, pending a conversation with us.
+- Matching uses the estimate directly (12% of the score); a newcomer starts at a neutral 0.80.
+- Never for sale, never affected by paying, never affected by level or results.
+
+**Status.** Accepted 2026-12-22. Amends story 42: the mark may appear on the Offer, because it is
+positive only. Closes the 1-to-12-hour gap in the cancellation ladder. Code:
+`domain/src/commitment.ts`, checked against the worked table in `research/26`.
+
+**Consequences.** Every number is a judgement to be re-fitted on pilot data and carries a policy version.
+A no-show report must reach the accused player and give them 72 hours before it counts (ticket 29).
+No trial was found showing that a visible badge changes attendance; reminders do have evidence. Two
+legal questions need counsel before launch: whether pausing needs an appeal route in each launch
+state, and what to disclose about automated decisions.
+
+**Alternatives rejected.** *A percentage or letter grade*: false precision at five matches, and a public
+"C" is how small communities lose people. *Star ratings by opponents*: opinions, and they punish
+whoever wins. *Fines and deposits*: no evidence found for them, and ADR-005 stands.
+
+**Confidence: 80%.**

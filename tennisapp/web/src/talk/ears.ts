@@ -1,31 +1,33 @@
 /**
  * Listening. The app knows only this interface, so the model can change without touching the app:
- * Moonshine on the phone now, a larger Moonshine or a hosted Whisper later (research/22, /28).
+ * Moonshine Tiny on the phone for this prototype, hosted open Whisper for the pilot (ADR-037).
  */
 import { Endpointer } from "./endpoint.js";
+import manifest from "./ears-files.json";
 
 export type Listen = {
-  /** A yes or no ends sooner than an open answer. */
-  short: boolean;
+  /** How much quiet means they have finished. */
+  quietMs: number;
   onLevel: (level: number) => void;
   /** The microphone has closed and the words are being worked out. */
   onClosed: () => void;
-  /** Aborting with reason "done" means "I've finished, use what you have". */
+  /** "I've finished, use what you have." */
+  finish: AbortSignal;
+  /** Forget this turn. */
   signal: AbortSignal;
 };
 export type Ears = {
-  /** Call from the opening tap: it may ask for the microphone. */
+  /** Call from the opening tap, or iPhones keep it silent. Can be called again after a failure. */
   prepare(onProgress: (fraction: number) => void): Promise<void>;
   /** What was said, or null if nobody spoke. */
   listen(o: Listen): Promise<string | null>;
 };
-export const DONE = "done";
 
 const RATE = 16_000;
 const FRAME = 512;
 const PREROLL = 10;
-const BASE = `${import.meta.env.BASE_URL}ears/`;
-const FILES = ["moonshine.min.js", "ort-wasm-simd-threaded.jsep.wasm", "model/tiny/quantized/encoder_model.onnx", "model/tiny/quantized/decoder_model_merged.onnx"];
+const BASE = `${import.meta.env.BASE_URL}ears/${manifest.version}/`;
+const GIVE_UP_MS = 8000, MAX_MS = 15_000;
 
 const WORKLET = `registerProcessor("frames", class extends AudioWorkletProcessor {
   constructor() { super(); this.b = new Float32Array(${FRAME}); this.n = 0; }
@@ -51,10 +53,7 @@ export function onDeviceEars(): Ears {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("no microphone here");
       // Created inside the tap, or iPhones keep it silent.
       audio ??= new AudioContext({ sampleRate: RATE });
-      const resumed = audio.resume();
-      const stream = await microphone();
-      stream.getTracks().forEach((t) => t.stop());
-      await resumed;
+      void audio.resume();
       model ??= load(onProgress).catch((e) => { model = null; throw e; });
       await model;
     },
@@ -64,6 +63,7 @@ export function onDeviceEars(): Ears {
       if (!ctx || !ready) throw new Error("prepare() first");
       // The microphone is opened per turn and closed before Rally speaks: on iOS 27 the phone's own
       // voice mutes any open microphone (research/28).
+      await ctx.resume();
       const stream = await microphone();
       try {
         const frames = await capture(ctx, stream, o);
@@ -77,22 +77,27 @@ export function onDeviceEars(): Ears {
   };
 }
 
-async function capture(ctx: AudioContext, stream: MediaStream, { short, onLevel, signal }: Listen): Promise<Float32Array | null> {
+async function capture(ctx: AudioContext, stream: MediaStream, { quietMs, onLevel, finish, signal }: Listen): Promise<Float32Array | null> {
   if (signal.aborted) return null;
   const url = URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }));
   // Registering twice on one context throws; the first registration is the one that counts.
   if (!registered.has(ctx)) { await ctx.audioWorklet.addModule(url); registered.add(ctx); }
   URL.revokeObjectURL(url);
+  if (signal.aborted) return null;
 
   const source = ctx.createMediaStreamSource(stream);
   const node = new AudioWorkletNode(ctx, "frames", { numberOfOutputs: 0 });
-  const end = new Endpointer({ frameMs: (FRAME / RATE) * 1000, endMs: short ? 600 : 1100, giveUpMs: 8000, maxMs: 15_000 });
+  const end = new Endpointer({ frameMs: (FRAME / RATE) * 1000, endMs: quietMs, giveUpMs: GIVE_UP_MS, maxMs: MAX_MS });
   const kept: Float32Array[] = [];
   let speaking = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
   try {
     return await new Promise<Float32Array | null>((resolve) => {
-      signal.addEventListener("abort", () => resolve(signal.reason === DONE && speaking ? join(kept) : null), { once: true });
+      signal.addEventListener("abort", () => resolve(null), { once: true });
+      finish.addEventListener("abort", () => resolve(speaking ? join(kept) : null), { once: true });
+      // The endpointer counts sound, and a call or a locked phone stops the sound: count time as well.
+      timer = setTimeout(() => resolve(speaking ? join(kept) : null), MAX_MS + 1000);
       node.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
         const level = Math.sqrt(data.reduce((s, x) => s + x * x, 0) / data.length);
         onLevel(level);
@@ -106,6 +111,7 @@ async function capture(ctx: AudioContext, stream: MediaStream, { short, onLevel,
       source.connect(node);
     });
   } finally {
+    clearTimeout(timer);
     node.port.onmessage = null;
     source.disconnect();
   }
@@ -132,10 +138,12 @@ async function load(onProgress: (fraction: number) => void): Promise<Model> {
 
 /** Pulls the files into the browser cache first, so the wait can be shown honestly. */
 async function download(onProgress: (fraction: number) => void) {
-  const got = FILES.map(() => 0), size = FILES.map(() => 0);
-  await Promise.all(FILES.map(async (f, i) => {
+  const { files } = manifest;
+  const got = files.map(() => 0), size = files.map(() => 0);
+  await Promise.all(files.map(async (f, i) => {
     const r = await fetch(BASE + f);
-    if (!r.ok || !r.body) throw new Error(`could not load ${f}`);
+    // A missing file can come back as the app's own page.
+    if (!r.ok || !r.body || r.headers.get("content-type")?.includes("html")) throw new Error(`could not load ${f}`);
     size[i] = Number(r.headers.get("content-length")) || 12_000_000;
     const reader = r.body.getReader();
     for (;;) {

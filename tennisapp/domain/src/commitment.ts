@@ -15,6 +15,8 @@ export type Outcome =
 
 export type CommitmentEvent = {
   atMs: number;
+  /** One outcome per match: the same report delivered twice counts once. */
+  matchId?: string;
   opponentId: string;
   outcome: Outcome;
   /** Required for `cancelled`. */
@@ -42,7 +44,8 @@ export const COMMITMENT_POLICY_V1: CommitmentPolicy = {
   prior: { kept: 4, missed: 1 },
   halfLifeDays: 180,
   ladder: [{ underHours: 1, miss: 0.75 }, { underHours: 12, miss: 0.5 }],
-  silentMiss: 0.5,
+  /** More than any cancellation they could have made instead, so telling someone always costs less. */
+  silentMiss: 0.6,
   noShowMiss: 1,
   repeatCredit: [1, 1, 0.5, 0.25],
   repeatWindowDays: 180,
@@ -71,12 +74,16 @@ export function assess(events: CommitmentEvent[], nowMs: number, held = false, p
   const weeks = new Set<number>();
   const history = new Map<string, number[]>();
 
+  const once = new Set<string>();
   const past = events.filter((e) => e.atMs <= nowMs).sort((x, y) => x.atMs - y.atMs);
   for (const e of past) {
+    if (e.matchId !== undefined) { if (once.has(e.matchId)) continue; once.add(e.matchId); }
+    // "Cancelling" after the start is not turning up.
+    const outcome = e.outcome === "cancelled" && e.noticeHours !== undefined && e.noticeHours < 0 ? "no_show" : e.outcome;
     const ageDays = (nowMs - e.atMs) / DAY;
     const fresh = 0.5 ** (ageDays / policy.halfLifeDays);
     let miss = 0;
-    switch (e.outcome) {
+    switch (outcome) {
       case "played": {
         const before = (history.get(e.opponentId) ?? []).filter((t) => e.atMs - t <= policy.repeatWindowDays * DAY);
         history.set(e.opponentId, [...before, e.atMs]);
@@ -87,7 +94,7 @@ export function assess(events: CommitmentEvent[], nowMs: number, held = false, p
         break;
       }
       case "cancelled":
-        if (e.noticeHours === undefined) throw new Error("a cancellation needs noticeHours");
+        if (e.noticeHours === undefined || Number.isNaN(e.noticeHours)) throw new Error("a cancellation needs noticeHours");
         miss = policy.ladder.find((r) => e.noticeHours! < r.underHours)?.miss ?? 0;
         break;
       case "went_silent": miss = policy.silentMiss; break;

@@ -1,6 +1,6 @@
 # HANDOFF — Rally / tennisapp
 
-**Written:** 2026-09-06. **For:** the founder on the MacBook, and the first Claude Code session
+**Written:** 2026-09-06, updated 2026-12-22. **For:** the founder on the MacBook, and the first Claude Code session
 that opens this repository there. **Read this, then `docs/analysis/STATE-OF-PLAY.md`, then
 `.scratch/rally-phase1/spec.md`, then the open tickets.**
 
@@ -10,6 +10,12 @@ The durable form of that work — research, decisions, spec, tickets, code, test
 the tree. A fresh session does not need the chat; it needs this file.
 
 ---
+
+## 0. What changed on 2026-12-22
+
+Voice is now the front door (ADR-037) and commitment is graded (ADR-038). The plan, with pass marks and costs, is
+`docs/plan/VOICE-FIRST-GAME-PLAN.md`. **Next:** the phone test (ticket 28) and the founder's own list in §8 of that plan, then
+ticket 02 onward. The Talk screen runs with made-up players: `npm run dev -w web`.
 
 ## 1. What this is, in one paragraph
 
@@ -27,18 +33,18 @@ day-one constraints, and observability sized for one phone (ADR-035).
 
 | Area | Where | State |
 |---|---|---|
-| Research, 19 streams | `docs/research/00–18` | Complete, sourced inline. Voice stack in `docs/voice/` |
+| Research, 29 streams | `docs/research/00–28` | Complete, sourced inline. Voice stack in `docs/voice/` |
 | Master synthesis, adjudication, decision log | `docs/report/`, `docs/adjudication/`, `docs/decisions/CONSOLIDATED-DECISION-LOG.md` | Complete |
 | Governance | `docs/decisions/GOVERNANCE-REVIEW-PANELS.md` | Panels A–G, with dissent recorded |
-| ADRs | `docs/decisions/adr/ADR-INDEX.md` | **ADR-001–036** + ADR-014 amendment. Immutable; supersede, never edit |
+| ADRs | `docs/decisions/adr/ADR-INDEX.md` | **ADR-001–038** + ADR-014 amendment. Immutable; supersede, never edit |
 | PRD | `docs/mvp/PRD-PHASE1-MVP.md` v2.1 | Signable |
 | Use cases | `docs/usecases/USE-CASE-CATALOG.md` | 11 use cases with exception flows |
 | Design | `docs/design/DESIGN-PHILOSOPHY.md`, `docs/mockups/` (10 + index) | All pass the WCAG contrast audit (`docs/tools/contrast-audit.py`) |
 | Release plan, OKRs, release notes | `docs/release/` | In place |
-| Spec | `.scratch/rally-phase1/spec.md` v1.1 | 137 user stories, two seams under test |
-| Tickets | `.scratch/rally-phase1/issues/01–26` | 01 in progress (local scope done, cloud steps blocked on credentials); 02–22 ready; 23–26 store apps (new) |
+| Spec | `.scratch/rally-phase1/spec.md` v1.1 | 143 user stories, two seams under test |
+| Tickets | `.scratch/rally-phase1/issues/01–35` | 01 in progress (local scope done, cloud steps blocked on credentials); 02–22 ready; 23–26 store apps; 27–35 voice, commitment and backlog (22 superseded) |
 | Kotlin reference domain | `kotlin-reference/shared/` | **94 tests, 0 failures.** Glicko-2, 1008-bit availability mask, canonical score encoder + SHA-256, match state machine, Match Fit, contrast, voice adapter |
-| TypeScript product | `api/`, `domain/`, `web/`, `fixtures/` | **43 tests, 0 failures.** Status capability at Seam 1 against a real Postgres; canon fixtures at Seam 2 (same file as Kotlin); 35 token-pair contrast gate; Vite PWA shell |
+| TypeScript product | `api/`, `domain/`, `web/`, `fixtures/` | **565 tests, 0 failures.** Voice conversation, matcher, commitment grade and Talk screen. Status capability at Seam 1 against a real Postgres; canon fixtures at Seam 2 (same file as Kotlin); 35 token-pair contrast gate; Vite PWA shell |
 | CI | `.github/workflows/ci.yml` | Both suites, Postgres service, fixture divergence fails the build |
 | Cloud wizard | `scripts/provision.sh` | 7 stages; writes `.env`; never run here (no credentials in the build environment) |
 | Skills | `.claude/skills/` | Matt Pocock's skills vendored; load with the repo |
@@ -77,7 +83,7 @@ cascade is what makes `brew install` look frozen). It puts those keg-only tools 
 database, installs the workspaces, and runs both suites. It is idempotent; re-run it any time.
 `--no-brew` skips the tool section, `--no-tests` stops after setup.
 
-Expect: **TypeScript 43 passing, Kotlin 94 passing.**
+Expect: **TypeScript 565 passing, Kotlin 94 passing.**
 
 Then:
 
@@ -92,7 +98,7 @@ claude                                                # skills and CLAUDE.md loa
 npm ci --workspaces --include-workspace-root
 createdb rally_test
 export RALLY_TEST_DATABASE_URL="postgres://$USER@localhost:5432/rally_test"
-npm test                                        # 43 passing
+npm test                                        # 565 passing
 (cd kotlin-reference && ./gradlew :shared:jvmTest)   # 94 passing
 ```
 

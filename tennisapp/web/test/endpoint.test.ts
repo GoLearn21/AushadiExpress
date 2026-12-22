@@ -22,5 +22,10 @@ describe("knowing when someone has finished", () => {
   it("hears someone who starts talking at once", () => expect(run([...ms(1200, 0.12), ...ms(2000, 0.003)]).last).toBe("finished"));
   it("does not take road noise for speech", () => expect(run(ms(9000, 0.025)).last).toBe("nothing"));
   it("gives up when nobody speaks", () => { const r = run(ms(12_000, 0.002)); expect(r.last).toBe("nothing"); expect(r.at).toBe(8000); });
-  it("never listens for ever", () => expect(run(ms(20_000, 0.1)).at).toBeLessThanOrEqual(15_008));
+  it("gets used to a loud, steady roar instead of recording all of it", () => expect(run(ms(15_000, 0.09)).at).toBeLessThan(6000));
+  it("does not get used to a long answer", () => {
+    const syllables = Array.from({ length: 40 }, () => [...ms(160, 0.12), ...ms(64, 0.02)]).flat();
+    expect(run(syllables, 900).last).toBe("speaking");
+  });
+  it("never listens for ever", () => expect(run(Array.from({ length: 90 }, () => [...ms(160, 0.12), ...ms(64, 0.02)]).flat()).at).toBeLessThanOrEqual(15_008));
 });

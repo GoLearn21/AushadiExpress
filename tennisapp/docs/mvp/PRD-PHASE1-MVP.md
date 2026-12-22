@@ -20,7 +20,9 @@ native competitors and **none with evidence of liquidity**. The risk that kills 
 liquidity, not platform. So Phase 1 proves the loop on the surface that iterates daily, and native
 is earned at the city gate with a one-week CMP-versus-SwiftUI spike in front of it.
 
-**Inputs that are now measured, not assumed:** the manual concierge run succeeded. Its
+**Correction, 2026-12-22:** the numbers below were never recorded with a sample size or dates, so treat them as assumed. Voice scope is now set by ADR-037.
+
+**Inputs described as measured:** the manual concierge run succeeded. Its
 observed values for `w` (fraction seeking a match this week), `s` (slot overlap), `a`
 (acceptance rate), the free-vs-deposit show-rate gap, and challenge-invite conversion
 **replace the 🔴 derived assumptions** in `research/09`. Every threshold below must be
@@ -118,7 +120,7 @@ receives no viable offer churns permanently, and in v1.0 that population was inv
 
 ## 4. Explicitly NOT in Phase 1
 
-AI agent · natural-language search · video · tactical analytics · tournaments · public
+AI agent (the Talk screen is not one: fixed intents, server facts only, ADR-037) · natural-language search · video · tactical analytics · tournaments · public
 profiles · social feed · **any free-text messaging subsystem** · doubles · partner finder ·
 club admin portal · rich web app · achievements · training journal · court booking integration
 · third-party rating import · **in-app payment rail**.
@@ -532,7 +534,7 @@ tracks stated satisfaction, then be retired. **It does not enter Phase 1.**
 
 ## 9. Phase 1 builds the constraint, not the capability
 
-**No AI agent in Phase 1, and nothing that even looks like one.** Nothing in S1–S8 requires an
+**No AI agent in Phase 1.** (Amended by ADR-037: a Talk screen ships. It maps speech to a fixed list of actions and speaks only server facts.) Nothing in S1–S8 requires an
 LLM; `research/07` establishes that the claims that would make an agent feel magical are
 unsupportable without shot-level data. A chat surface over 100 players and a handful of matches
 produces a system with nothing true to say, and **one screenshot of a confidently wrong

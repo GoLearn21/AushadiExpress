@@ -34,9 +34,14 @@ const PACKAGES = [
   },
 ];
 
-const out = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "ears");
-const wanted = PACKAGES.flatMap((p) => Object.values(p.files));
-if (wanted.every((f) => existsSync(join(out, f)))) process.exit(0);
+const web = join(dirname(fileURLToPath(import.meta.url)), "..");
+const { version, files: wanted } = JSON.parse(readFileSync(join(web, "src/talk/ears-files.json"), "utf8"));
+const out = join(web, "public", "ears", version);
+// The stamp says exactly which packages the files came from, so a changed pin is never skipped.
+const stamp = PACKAGES.map((p) => `${p.spec} ${p.integrity}`).join("\n");
+const have = existsSync(join(out, "STAMP")) && readFileSync(join(out, "STAMP"), "utf8") === stamp;
+if (have && wanted.every((f) => existsSync(join(out, f)))) process.exit(0);
+rmSync(join(web, "public", "ears"), { recursive: true, force: true });
 
 for (const { spec, integrity, files } of PACKAGES) {
   const tmp = mkdtempSync(join(tmpdir(), "rally-ears-"));
@@ -53,5 +58,5 @@ for (const { spec, integrity, files } of PACKAGES) {
     rmSync(tmp, { recursive: true, force: true });
   }
 }
-writeFileSync(join(out, "README"), "Fetched by scripts/ears.mjs. Do not commit.\n");
-console.log("Listening model ready in web/public/ears");
+writeFileSync(join(out, "STAMP"), stamp);
+console.log("Listening model ready in web/public/ears/" + version);

@@ -57,3 +57,23 @@ describe("what counts", () => {
   it("refuses a cancellation with no notice recorded instead of guessing", () =>
     expect(() => assess([ev(1, "cancelled")], NOW)).toThrow(/noticeHours/));
 });
+
+describe("evidence that arrives badly", () => {
+  const NOW = Date.UTC(2026, 11, 22);
+  it("counts the same match once, however many times it is reported", () => {
+    const e = { atMs: NOW - 864e5, matchId: "m1", opponentId: "a", outcome: "no_show" as const };
+    expect(assess([e, e], NOW).own.noShows).toBe(1);
+    expect(assess([e, e], NOW).standing).not.toBe("paused");
+  });
+  it("treats cancelling after the start as not turning up", () =>
+    expect(assess([{ atMs: NOW - 864e5, opponentId: "a", outcome: "cancelled", noticeHours: -1 }], NOW).own.noShows).toBe(1));
+  it("refuses a cancellation with no usable notice", () =>
+    expect(() => assess([{ atMs: NOW - 864e5, opponentId: "a", outcome: "cancelled", noticeHours: NaN }], NOW)).toThrow());
+});
+
+it("the evening before, cancelling always costs less than going silent, even for a dawn match", () => {
+  const NOW = Date.UTC(2026, 11, 22), at = NOW - 864e5;
+  const after = (e: Partial<CommitmentEvent> & { outcome: Outcome }) => assess([{ atMs: at, opponentId: "a", ...e }], NOW).expected;
+  expect(after({ outcome: "cancelled", noticeHours: 10 })).toBeGreaterThan(after({ outcome: "went_silent" }));
+  expect(after({ outcome: "went_silent" })).toBeGreaterThan(after({ outcome: "no_show" }));
+});

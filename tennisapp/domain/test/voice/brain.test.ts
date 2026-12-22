@@ -15,10 +15,10 @@ const person = (id: string, over: Partial<Player> = {}): Player => ({
   travelMinutes: 10, courtId: "piedmont", matchesTogetherLast90Days: 0, ...over,
 });
 const facts = (over: Partial<Facts> = {}): Facts => ({
-  todayWeekday: 2, nowMinute: 720, darkAtMinute: 1050, maxTravelMinutes: 30, slotsNeeded: 3,
+  today: 20444, todayWeekday: 2, nowMinute: 720, lightAtMinute: 450, darkAtMinute: 1050, maxTravelMinutes: 30, slotsNeeded: 3,
   me: { rating: { mu: 3.5, phi: 0.3, matchesCounted: 8 }, free: everyDay(480, 1260), preferred: everyDay(480, 1260), commitment: assess(played(5), NOW) },
   players: [person("maya"), person("jordan", { travelMinutes: 20 })],
-  driving: false, savedCount: 0,
+  driving: false, saved: [],
   courts: [{ id: "piedmont", name: "Piedmont Park", hasLights: false }, { id: "bitsy", name: "Bitsy Grant", hasLights: true }],
   matches: [], ...over,
 });
@@ -64,7 +64,7 @@ describe("safety", () => {
   const booked = facts({ matches: [{ id: "m1", opponentId: "maya", slot: slotOf(1, 540), courtId: "piedmont", state: "scheduled" }] });
   it("a cancel needs the word, and says what it costs first", () => {
     expect(talk(booked, "I can't make it tomorrow").say).toContain("won't count against you");
-    expect(talk({ ...booked, nowMinute: 1380 }, "I can't make it tomorrow").say).toContain("will count on your record");
+    expect(talk({ ...booked, nowMinute: 1380 }, "I can't make it tomorrow").say).toContain("counts on your record unless it's rain or an injury");
     expect(talk(booked, "I can't make it tomorrow", "yes").effects).toEqual([]);
     expect(talk(booked, "I can't make it tomorrow", "cancel it").effects).toEqual([{ do: "cancel_match", matchId: "m1" }]);
     expect(talk(booked, "I can't make it tomorrow", "keep it").effects).toEqual([]);
@@ -121,7 +121,7 @@ describe("driving", () => {
     for (const p of paths) expect(talk(f, ...p).effects.filter((e) => reaches.includes(e.do)), p.join(" > ")).toEqual([]);
     for (const a of ["yes", "no"]) expect(respond(greet(f).memory, a, f).effects.filter((e) => reaches.includes(e.do))).toEqual([]);
   });
-  it("saves the yes for later", () => expect(talk({ ...f, matches: [] }, "find me a match", "yes").effects).toMatchObject([{ do: "save_for_later", what: "ask" }]));
+  it("saves the yes for later", () => expect(talk({ ...f, matches: [] }, "find me a match", "yes").effects).toMatchObject([{ do: "save_for_later", item: { what: "ask" } }]));
   it("gives up politely after two misses instead of making a driver repeat themselves", () => expect(talk(f, "mm", "uh").effects).toEqual([{ do: "end" }]));
   it("never says look, tap or screen", () => {
     for (const p of [["find me a match"], ["find me a match", "yes"], ["what's my next match"], ["help"], ["I'm driving"], ["invite a friend"], ["I can't make it"], ["I'm free Saturday morning", "yes"]]) expect(talk(f, ...p).say).not.toMatch(/\b(look at|tap|screen)\b/i);
@@ -131,7 +131,7 @@ describe("driving", () => {
     const today = { ...f, nowMinute: 480, matches: [{ id: "m0", opponentId: "maya", slot: slotOf(0, 540), courtId: "piedmont", state: "scheduled" as const }] };
     expect(talk(today, "I'm running ten minutes late").effects).toMatchObject([{ do: "tell_running_late", minutes: 10 }]);
   });
-  it("says what is waiting once parked", () => expect(talk({ ...f, savedCount: 2 }, "I'm parked").say).toBe("Welcome back. Two things are saved for you to check."));
+  it("says what is waiting once parked", () => expect(talk({ ...f, saved: [{ what: "ask", playerId: "maya", slot: slotOf(SAT, 480) }, { what: "invite" }] }, "I'm parked").say).toBe("Welcome back. Two things are saved for you to check. Ask Maya, Saturday at eight in the morning?"));
   it("is one sentence to turn on", () => expect(talk(facts(), "I'm driving").effects).toEqual([{ do: "driving", on: true }]));
 });
 
@@ -149,7 +149,7 @@ describe("the other jobs", () => {
 });
 
 describe("ranking", () => {
-  const ask = { asked: null, maxTravelMinutes: 30, slotsNeeded: 3, darkAtMinute: 1050, nowSlot: 24 };
+  const ask = { asked: null, maxTravelMinutes: 30, slotsNeeded: 3, lightAtMinute: 0, darkAtMinute: 1050, nowMinute: 0 };
   const courts = new Map(facts().courts.map((c) => [c.id, c]));
   it("between equals, the one who shows up comes first and a new player beats a patchy one; paused players are not offered", () => {
     const flaky = assess([...played(6), ...[1, 2, 3, 4, 5].map((d) => ({ atMs: NOW - d * 864e5, opponentId: `f${d}`, outcome: "cancelled" as const, noticeHours: 2 }))], NOW);
@@ -162,4 +162,87 @@ describe("ranking", () => {
     expect(rank(facts().me, [person("a", { free: eve, preferred: eve, courtId: "bitsy" })], courts, ask)).toHaveLength(1);
     expect(rank(facts().me, [person("a", { blocked: true }), person("b", { rating: { mu: 5.8, phi: 0.2, matchesCounted: 9 } })], courts, ask)).toEqual([]);
   });
+});
+
+describe("the world moves while people talk", () => {
+  const offered = () => respond(FRESH, "find me a match Saturday morning", facts()).memory;
+  it("does not ask for a time that has since passed", () => {
+    const at = facts({ players: [person("maya", { free: window(0, 1080, 1260), preferred: window(0, 1080, 1260) })], courts: [{ id: "piedmont", name: "Piedmont Park", hasLights: true }] });
+    const m = respond(FRESH, "find me a match today", at).memory;
+    expect(m.pending?.kind).toBe("offer");
+    expect(respond(m, "yes", { ...at, nowMinute: 1200 }).effects.map((e) => e.do)).not.toContain("ask_player");
+  });
+  it("forgets yesterday's offer, because its Saturday is a different day now", () => {
+    const r = respond(offered(), "yes", facts({ today: 20445, todayWeekday: 3 }));
+    expect(r.effects).toEqual([]); expect(r.memory.pending).toBeNull();
+  });
+  it("does not ask someone blocked since", () =>
+    expect(respond(offered(), "yes", facts({ players: [person("maya", { blocked: true })] })).effects.map((e) => e.do)).not.toContain("ask_player"));
+  it("does not accept an ask that was withdrawn", () => {
+    const f = facts({ matches: [{ id: "a", opponentId: "maya", slot: slotOf(SAT, 480), courtId: "piedmont", state: "incoming" }] });
+    const r = respond(greet(f).memory, "yes", { ...f, matches: [] });
+    expect(r.effects).toEqual([]); expect(r.say).toContain("has gone");
+  });
+  it("says when a new ask clashes with a match already booked", () => {
+    const f = facts({ matches: [{ id: "a", opponentId: "maya", slot: slotOf(SAT, 480), courtId: "piedmont", state: "incoming" }, { id: "b", opponentId: "jordan", slot: slotOf(SAT, 510), courtId: "piedmont", state: "scheduled" }] });
+    const r = respond(greet(f).memory, "yes", f);
+    expect(r.effects).toEqual([]); expect(r.say).toContain("already play Jordan");
+  });
+  it("never offers a match that starts before anyone could get there", () => {
+    const f = facts({ players: [person("maya", { free: window(0, 720, 840), preferred: window(0, 720, 840) })] });
+    expect(respond(FRESH, "find me a match right now", f).memory.pending).toBeNull();
+  });
+  it("a paused player is told so and cannot ask", () => {
+    const paused = assess([1, 2].map((d) => ({ atMs: NOW - d * 864e5, opponentId: `x${d}`, outcome: "no_show" as const })), NOW);
+    const base = facts(); const r = talk({ ...base, me: { ...base.me, commitment: paused } }, "find me a match", "yes");
+    expect(r.effects).toEqual([]);
+  });
+});
+
+describe("saved at the wheel, settled when parked", () => {
+  const two = facts({ driving: true, matches: [
+    { id: "a", opponentId: "maya", slot: slotOf(SAT, 480), courtId: "piedmont", state: "incoming" },
+    { id: "b", opponentId: "jordan", slot: slotOf(SUN, 480), courtId: "piedmont", state: "incoming" }] });
+  it("reads each waiting ask once, not round and round", () => {
+    const one = respond(greet(two).memory, "yes", two), next = respond(one.memory, "yes", two);
+    expect(one.say).toContain("Jordan"); expect(next.say).not.toMatch(/Maya|Jordan/); expect(next.memory.pending).toBeNull();
+  });
+  it("keeps the whole score", () => {
+    const f = facts({ driving: true, matches: [{ id: "m9", opponentId: "maya", slot: 1, courtId: "piedmont", state: "awaiting_score" }] });
+    expect(talk(f, "I won six four six three", "yes").effects).toEqual([{ do: "save_for_later", item: { what: "score", matchId: "m9", won: true, sets: [[6, 4], [6, 3]] } }]);
+  });
+  it("sends on a yes once parked, drops on a no", () => {
+    const item = { what: "ask" as const, playerId: "maya", slot: slotOf(SAT, 480) };
+    const f = facts({ saved: [item] });
+    expect(talk(f, "I'm parked", "yes").effects).toEqual([{ do: "drop_saved", item }, { do: "ask_player", playerId: "maya", slot: item.slot, courtId: "piedmont" }]);
+    expect(talk(f, "I'm parked", "no").effects).toEqual([{ do: "drop_saved", item }]);
+  });
+  it.each(["ask her when I'm parked", "save it for when I'm parked", "once I'm parked"])("%s does not end driving mode", (x) =>
+    expect(talk(two, x).effects.map((e) => e.do)).not.toContain("driving"));
+});
+
+describe("a later answer still belongs to the same person or day", () => {
+  it("'after nine' keeps the day that was offered", () => {
+    const r = talk(facts(), "find me a match Saturday morning", "yes but after nine");
+    expect(r.memory.pending).toMatchObject({ kind: "offer", offer: { slot: slotOf(SAT, 540) } });
+  });
+  it("someone asked for by name stays when the time changes", () => {
+    const f = facts({ players: [person("maya", { free: everyDay(480, 720) }), person("jordan", { free: everyDay(480, 720) })] });
+    expect(talk(f, "I want to play Jordan on Saturday", "Sunday").say).toMatch(/^Jordan can play Sunday/);
+  });
+  it("adds a day to the times read back, or narrows them", () => {
+    expect(talk(facts(), "I'm free Thursday after six", "yes and Friday too").say).toBe("Got it: Thursday after six in the evening, and Friday after six in the evening. Is that right?");
+    expect(talk(facts(), "I'm free Thursday after six", "yes but only until eight").say).toBe("Got it: Thursday, six in the evening to eight in the evening. Is that right?");
+  });
+  it("tells anyone who asks what other players can see", () =>
+    expect(talk(facts(), "can other people see my cancellations").say).toContain("Only you see misses"));
+});
+
+describe("telling someone you're late", () => {
+  const f = facts({ matches: [{ id: "a", opponentId: "maya", slot: slotOf(0, 1080), courtId: "bitsy", state: "scheduled" }] });
+  it.each(["is Maya running late", "I'm not running late", "will she be late", "I hope I won't be late", "she says she's running late", "if I'm running late what happens", "I don't want to be late"])("%s sends nothing", (x) =>
+    expect(talk(f, x).effects).toEqual([]));
+  it("sends the minutes said", () => expect(talk(f, "I'm running twenty five minutes late").effects).toEqual([{ do: "tell_running_late", matchId: "a", minutes: 25 }]));
+  it("tells nobody who has not said yes yet", () =>
+    expect(talk({ ...f, matches: f.matches.map((m) => ({ ...m, state: "asked" as const })) }, "I'm running ten minutes late").effects).toEqual([]));
 });

@@ -4,7 +4,7 @@
 
 **Blocked by:** 13, 15
 
-**Status:** ready-for-agent
+**Status:** superseded by 27 to 34 (ADR-037)
 
 - [ ] Session adapter and router ported with the existing tests; a mutating tool is proposed, never executed; an undeclared tool is refused
 - [ ] Realtime provider over WebRTC with an ephemeral credential from the API; no provider key in the client; mic gated at start

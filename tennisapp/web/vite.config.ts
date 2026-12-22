@@ -13,7 +13,11 @@ export default defineConfig({
       workbox: { navigateFallback: "/index.html", navigateFallbackDenylist: [/^\/api\//, /^\/ears\//],
         // The listening model is 50 MB: fetched on the first tap, then kept, never pre-cached.
         globIgnores: ["ears/**"],
-        runtimeCaching: [{ urlPattern: /\/ears\//, handler: "CacheFirst", options: { cacheName: "ears-v1", cacheableResponse: { statuses: [200] } } }],
+        runtimeCaching: [{ urlPattern: /\/ears\//, handler: "CacheFirst", options: {
+          cacheName: "ears", expiration: { maxEntries: 8 },
+          // A missing file can come back as the app's own page; keeping that would break listening for good.
+          plugins: [{ cacheWillUpdate: async ({ response }) => (response.status === 200 && !response.headers.get("content-type")?.includes("html") ? response : null) }],
+        } }],
       },
     }),
   ],

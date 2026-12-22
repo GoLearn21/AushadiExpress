@@ -5,15 +5,16 @@
 import { slotOf, union, window as open, type Mask } from "@rally/domain/availability";
 import { assess, type CommitmentEvent } from "@rally/domain/commitment";
 import type { Player } from "@rally/domain/match";
-import type { Effect, Facts, Match } from "@rally/domain/voice/brain";
+import { sameSaved, type Effect, type Facts, type Match, type Saved } from "@rally/domain/voice/brain";
 
 const DAY = 86_400_000;
 const days = Array.from({ length: 14 }, (_, d) => d);
 
-export type Draft = Extract<Effect, { do: "save_for_later" }>;
-export type World = { facts(): Facts; apply(e: Effect): void; drafts: Draft[] };
+export type World = { facts(): Facts; apply(e: Effect): void };
 
-export function demoWorld(now = new Date()): World {
+/** @param clock the conversation may outlive the evening, so the time is read each turn. */
+export function demoWorld(clock: () => Date = () => new Date()): World {
+  const now = clock();
   const t = now.getTime();
   const weekday = now.getDay();
   const on = (wanted: number[], from: number, to: number): Mask =>
@@ -40,16 +41,18 @@ export function demoWorld(now = new Date()): World {
     { id: "last-week", opponentId: "jordan", slot: 0, courtId: "oakhill", state: "awaiting_score" },
   ];
   let driving = false;
-  const drafts: Draft[] = [];
+  let saved: Saved[] = [];
+  const blocked = new Set<string>();
 
   const setState = (id: string, state: Match["state"]) => { matches = matches.map((m) => (m.id === id ? { ...m, state } : m)); };
   const drop = (id: string) => { matches = matches.filter((m) => m.id !== id); };
 
+  const nowMinute = () => { const n = clock(); return n.getHours() * 60 + n.getMinutes(); };
   return {
-    drafts,
+    // The pretend neighbourhood lives for one day, so its slots never move under the conversation.
     facts: () => ({
-      todayWeekday: weekday, nowMinute: now.getHours() * 60 + now.getMinutes(), darkAtMinute: 1050,
-      maxTravelMinutes: 30, slotsNeeded: 3, me, driving, savedCount: drafts.length, players, matches,
+      today: Math.floor((t - now.getTimezoneOffset() * 60_000) / DAY), todayWeekday: weekday, nowMinute: nowMinute(), lightAtMinute: 450, darkAtMinute: 1050,
+      maxTravelMinutes: 30, slotsNeeded: 3, me, driving, saved, players: players.map((p) => ({ ...p, blocked: blocked.has(p.id) })), matches,
       courts: [
         { id: "riverside", name: "Riverside Courts", hasLights: true },
         { id: "oakhill", name: "Oak Hill Park", hasLights: true },
@@ -62,7 +65,9 @@ export function demoWorld(now = new Date()): World {
         case "accept_ask": setState(e.matchId, "scheduled"); break;
         case "decline_ask": case "cancel_match": case "submit_score": drop(e.matchId); break;
         case "save_availability": me = { ...me, free: me.free | e.mask, preferred: me.preferred | e.mask }; break;
-        case "save_for_later": drafts.push(e); break;
+        case "save_for_later": if (!saved.some((x) => sameSaved(x, e.item))) saved = [...saved, e.item]; break;
+        case "drop_saved": saved = saved.filter((x) => !sameSaved(x, e.item)); break;
+        case "block": blocked.add(e.playerId); break;
         case "driving": driving = e.on; break;
         case "tell_running_late": case "keep_looking": case "open_invite": case "end": break;
       }

@@ -1,5 +1,26 @@
 # Release Notes
 
+## 2026-12-22: Voice first
+
+**New.** A Talk screen: tap the ball and speak. Finds one person, says who is waiting for you, takes scores, saves free
+time, cancels, and shows your own record. Driving mode. Every spoken action can be tapped or typed. Open-source
+speech recognition runs in the browser; no sound leaves the device. Players are made up for now.
+
+**Reworked after two independent reviews.** The first version could take "not yet" as a yes, act on an answer to an earlier question, and stop
+listening for good after one failed download. All fixed and covered by tests. Also new: saved items come back
+one at a time, a ticket when both players have said yes, a landscape layout, an End button, and larger type.
+
+**Decided.** ADR-037 (voice is the front door, replacing ADR-033) and ADR-038 (the commitment grade).
+
+**Researched.** `research/19` to `28`: niche, behaviour, driving, open-source listening, speaking and pipeline, ElevenLabs,
+commitment evidence, solo-founder economics, web voice on phones.
+
+**Corrected.** Tenisime is live on the US App Store with Watch scoring and an AI coach at $6.99 a month or $34.99 a year;
+`research/05` and `12` said it could not be found. The PRD's "measured" concierge numbers have never been written down and should be read as
+assumed. An unresolved dispute no longer counts against anyone's record. Cancelling 1 to 12 hours ahead, which had no rule, now has one.
+
+**Not tested.** Any real phone, human voice, or outdoor noise.
+
 ## 2026-09-04 — Governor's decisions; Phase 1 platform revised
 
 **Decided (ADR-030–033).** Backend stays TypeScript with managed Postgres/Auth; ADR-026

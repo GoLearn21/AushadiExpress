@@ -1,0 +1,5 @@
+{
+  "$comment": "The listening model the app serves from its own origin. Changing `version` gives every phone the new files.",
+  "version": "moonshine-0.1.29",
+  "files": ["moonshine.min.js", "ort-wasm-simd-threaded.jsep.mjs", "ort-wasm-simd-threaded.jsep.wasm", "model/tiny/quantized/encoder_model.onnx", "model/tiny/quantized/decoder_model_merged.onnx"]
+}

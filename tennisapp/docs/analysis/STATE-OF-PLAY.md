@@ -1,6 +1,6 @@
 # State of Play
 
-**As of:** 2026-09-06 — the project now lives in its own repository (`tennisapp`, ADR-036); see ADR-030–036 for the decisions taken since 2026-08-27; the spec is at `.scratch/rally-phase1/spec.md` (137 stories, two seams); tickets 01–26 in `.scratch/rally-phase1/issues/`
+**As of:** 2026-12-22 — voice is now the front door (ADR-037), commitment is graded (ADR-038), and a first Talk screen runs with made-up players. Start with `docs/plan/VOICE-FIRST-GAME-PLAN.md`. Before that, 2026-09-06 — the project now lives in its own repository (`tennisapp`, ADR-036); see ADR-030–036 for the decisions taken since 2026-08-27; the spec is at `.scratch/rally-phase1/spec.md` (137 stories, two seams); tickets 01–26 in `.scratch/rally-phase1/issues/`
 **Purpose:** one document that says what is decided, what is built, what is known to be wrong,
 and what is still open. Written to be read cold — by the founder after a gap, or by an agent
 after a cleared context window.
@@ -18,7 +18,8 @@ after a cleared context window.
 | Master synthesis | `report/DEEP-RESEARCH-REPORT.md` | Complete, predates the KMP change |
 | Adjudication | `adjudication/CHATGPT-STRATEGY-ADJUDICATION.md` | 18 claims, complete |
 | Governance | `decisions/GOVERNANCE-REVIEW-PANELS.md` | Five panels, A–E |
-| Decisions | `decisions/adr/ADR-INDEX.md` | ADR-001–036 + one amendment |
+| Decisions | `decisions/adr/ADR-INDEX.md` | ADR-001–038 + one amendment |
+| Voice-first plan | `plan/VOICE-FIRST-GAME-PLAN.md`, `research/19`–`28` | Complete; phones untested |
 | Glossary | `CONTEXT.md` (+ root `CONTEXT-MAP.md`) | New today |
 | Product | `mvp/PRD-PHASE1-MVP.md` v2.0 | Conditionally signable |
 | Use cases | `usecases/USE-CASE-CATALOG.md` | 11 use cases with exception flows |
@@ -26,7 +27,7 @@ after a cleared context window.
 | Design | `mockups/` ×10 + `DESIGN-BRIEF.md` | All 11 files pass the contrast audit |
 | Voice | `voice/VOICE-STACK-RESEARCH.html` | Provider research with provenance chips |
 | Code (reference) | `kotlin-reference/shared/` | 94 tests, 0 failures, JVM target only |
-| Code (product) | `api/`, `domain/`, `web/`, `fixtures/` | 43 tests, 0 failures; status capability at Seam 1, canon at Seam 2, token contrast gate |
+| Code (product) | `api/`, `domain/`, `web/`, `fixtures/` | 565 tests, 0 failures (502 domain, 61 web, 2 API); status capability at Seam 1, canon at Seam 2, contrast gate, voice conversation, commitment grade, matcher |
 | Store apps | `docs/roadmap/NATIVE-AND-STORES.md`, tickets 23–26 | Planned (ADR-036); founder account tasks start now |
 | Conversation | `docs/CONVERSATION-RECORD.md` | Full founder/Claude record, 2026-08-23 → 09-06 |
 | Field | `field/INVITE-TEST-FIELD-KIT.md` | Not yet run at n≥60 |
@@ -53,7 +54,8 @@ These are settled with reasoning recorded. Reopening one costs a new ADR, not an
    spike. This overrides the earlier KMP-first directive for Phase 1 and is recorded for veto.
 7. **Backend stays TypeScript with managed Postgres/Auth** (ADR-030). ADR-026 withdrawn: its
    "write the domain twice" claim measured at ~400 lines against our own architecture.
-8. **No AI agent in Phase 1** (PRD §4, §9) — and nothing that looks like one.
+8. **Voice is the front door; no model decides or writes what is said** (ADR-037, replacing "no AI agent in Phase 1"). Generated statistics and coaching stay out.
+8a. **Commitment is one earned mark from recorded events; misses are private** (ADR-038).
 9. **Server ranks, client renders** (PRD §5). On a no-OTA platform, client-side ranking is frozen
    for 10–14 days per change and any A/B test on it is uninterpretable.
 10. **No in-app deposit in v1** (PRD §6.5). The deposit is a pilot instrument, not a feature.
@@ -127,10 +129,13 @@ numbers**, and none is blocked on engineering:
 | 3 | Run the 20 club calls — $0, scripted in `field/INVITE-TEST-FIELD-KIT.md` §7 | Founder |
 | 4 | Publish the concierge baseline with its n and window | Founder |
 | 5 | Publish the at-court-no-signal score-entry fraction | Founder |
-| 6 | ~~Run `/to-tickets`~~ Done: tickets 01–26 exist | — |
+| 6 | ~~Run `/to-tickets`~~ Done: tickets 01–35 exist | — |
 | 7 | **Veto or confirm ADR-036** (store shells before native; `Rally Tennis` as store title pending trademark search). Silence is confirmation. | Founder |
 | 8 | Run `scripts/provision.sh` on the Mac to create the Supabase and Vercel projects — closes ticket 01 | Founder |
 | 9 | Domain, trademark search, Apple Developer and Play Console accounts — `HANDOFF.md` §7 | Founder |
+
+| 10 | **Choose a new name.** "Rally Matchmaking" is a live US partner-finding app | Founder |
+| 11 | One day with real phones (ticket 28) | Founder, with an agent |
 
 ## 6. The disagreement that is still live
 
