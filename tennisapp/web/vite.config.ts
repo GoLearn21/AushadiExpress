@@ -1,6 +1,11 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import { VitePWA } from "vite-plugin-pwa";
+// Public by design: the browser needs them to sign in. The publishable key only identifies the project.
+const auth = { url: (process.env.SUPABASE_URL ?? "").replace(/\/$/, ""), key: process.env.SUPABASE_PUBLISHABLE_KEY ?? "", providers: process.env.SIGN_IN_WITH ?? "" };
+if (/^sb_secret_/.test(auth.key) || (auth.key.startsWith("ey") && !atob(auth.key.split(".")[1] ?? "").includes('"anon"'))) throw new Error("SUPABASE_PUBLISHABLE_KEY holds a secret key. Use the one marked publishable.");
+
 export default defineConfig({
+  define: { __AUTH__: JSON.stringify(auth) },
   css: { postcss: { plugins: [] } },
   plugins: [
     VitePWA({
@@ -21,5 +26,6 @@ export default defineConfig({
       },
     }),
   ],
+  server: { proxy: { "/api": "http://127.0.0.1:8787" } },
   test: { include: ["test/**/*.test.ts"] },
 });

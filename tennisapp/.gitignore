@@ -3,6 +3,10 @@ node_modules/
 dist/
 build/
 *dev-dist/
+.vercel/
+dist-e2e/
+test-results/
+playwright-report/
 .gradle/
 .kotlin/
 kotlin-reference/**/build/

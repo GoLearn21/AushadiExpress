@@ -9,13 +9,13 @@ button { cursor: pointer; min-height: 44px; }
 h2:focus { outline: none; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-#app { min-height: 100%; display: grid; grid-template-rows: auto 1fr auto; overflow: clip; position: relative; isolation: isolate;
+.talk { min-height: 100%; display: grid; grid-template-rows: auto 1fr auto; overflow: clip; position: relative; isolation: isolate;
   padding: env(safe-area-inset-top) max(20px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(20px, env(safe-area-inset-left)); }
-header { display: flex; justify-content: space-between; align-items: center; padding-block: 12px; }
-header h1 { font-size: 1.375rem; font-weight: 800; letter-spacing: -.02em; }
-.drive { padding: 0 18px; border-radius: 99px; background: var(--clayDeep); font-weight: 600; font-size: 0.9375rem; }
+.talk header { display: flex; justify-content: space-between; align-items: center; padding-block: 12px; }
+.talk header h1 { font-size: 1.375rem; font-weight: 800; letter-spacing: -.02em; }
+.drive { margin-left: auto; padding: 0 18px; border-radius: 99px; background: var(--clayDeep); font-weight: 600; font-size: 0.9375rem; }
 
-main { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%; max-width: 520px; margin-inline: auto; padding-bottom: 16px; }
+.talk main { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%; max-width: 520px; margin-inline: auto; padding-bottom: 16px; }
 
 /* The baseline and its centre mark, seen from above. */
 .court { position: absolute; z-index: -1; left: -100vw; right: -100vw; top: clamp(150px, 25vh, 230px); height: 9px; background: var(--chalk); opacity: .92; }
@@ -45,6 +45,13 @@ main { position: relative; display: flex; flex-direction: column; align-items: c
 .mark { flex: none; font-size: 0.875rem; font-weight: 600; color: var(--paperDim); }
 .mark.earned { color: var(--paperInk); display: inline-flex; align-items: center; gap: 6px; }
 .mark.earned::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--ball); border: 2px solid var(--paperInk); }
+.face { flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+.who .face + h2 { flex: 1; }
+.menu { display: flex; margin-right: -10px; }
+.menu a { position: relative; display: grid; place-items: center; width: 44px; height: 44px; color: inherit; }
+.menu svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.menu [data-n]::after { content: attr(data-n); position: absolute; top: 3px; right: 1px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--ball); color: var(--paperInk); font-size: .75rem; line-height: 18px; font-weight: 700; text-align: center; }
+.driving .menu { display: none; }
 .level, .where, .note { color: var(--paperDim); font-size: 0.9375rem; }
 .when { font-size: 1.5rem; font-weight: 700; margin-top: 8px; font-variant-numeric: tabular-nums; }
 .note { margin-top: 8px; }
@@ -63,7 +70,7 @@ main { position: relative; display: flex; flex-direction: column; align-items: c
 @keyframes tear { from { transform: translateX(-100%) rotate(-6deg); } }
 textarea { width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1.5px solid var(--paperDim); resize: vertical; }
 
-footer { width: 100%; max-width: 520px; margin-inline: auto; padding-block: 8px 12px; }
+.talk footer { width: 100%; max-width: 520px; margin-inline: auto; padding-block: 8px 12px; }
 .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 14px; }
 .chips button { padding: 0 16px; border-radius: 99px; font-weight: 600; font-size: 0.9375rem; background: var(--clay); box-shadow: inset 0 0 0 1.5px var(--chalkDim); }
 .type { display: flex; gap: 4px; border-radius: 99px; background: var(--paper); color: var(--paperInk); padding: 4px; }
@@ -99,6 +106,6 @@ footer { width: 100%; max-width: 520px; margin-inline: auto; padding-block: 8px 
   body:not(.driving) .court { top: 110px; }
   body:not(.driving) .court::before { display: none; }
 }
-@media (min-width: 700px) and (min-height: 700px) { main { justify-content: center; } .court { display: none; } #app::before { content: ""; position: absolute; z-index: -1; inset: 38% 0 0; border-top: 9px solid var(--chalk); background: var(--clayDeep); } .driving #app::before { display: none; } .carded .ball { width: 220px; } main, footer { max-width: 600px; } }
+@media (min-width: 700px) and (min-height: 700px) { .talk main { justify-content: center; } .court { display: none; } .talk::before { content: ""; position: absolute; z-index: -1; inset: 38% 0 0; border-top: 9px solid var(--chalk); background: var(--clayDeep); } .driving .talk::before { display: none; } .carded .ball { width: 220px; } .talk main, .talk footer { max-width: 600px; } }
 @media (min-width: 700px) { .said { font-size: 1.75rem; } .carded .said { font-size: 1.3125rem; } }
 @media (prefers-reduced-motion: reduce) { .card, .stub { animation: none; } .ball, .ball .body { transition: none; } }

@@ -13,6 +13,8 @@ export const REFUSALS = {
   too_often: [429, "That's a lot at once. Try again a bit later."],
   unavailable: [503, "That isn't working right now. Try again in a minute."],
   // Joining
+  level_from_matches: [409, "Your matches set your level now."],
+  bad_photo: [422, "I can't use that photo. Try another one."],
   adults_only: [403, "Rally is for people 18 and over."],
   already_joined: [409, "You're already set up."],
   // Matches
@@ -23,9 +25,13 @@ export const REFUSALS = {
   not_yet: [409, "It's too early for that."],
   too_late: [409, "It's too late for that."],
   already_done: [409, "That's already settled."],
+  offer_gone: [409, "That one has just gone. Nothing you did. We're finding you another."],
   photo_first: [409, "Add a photo first, so they know who to look for."],
+  no_other_court: [409, "No other court nearby works at that time."],
   // Scores
-  wrong_match: [422, "That score is for a different match."],
+  score_reversed: [409, "You've both said you won with that score. Check whose games are whose."],
+  score_changed: [409, "They've just changed the score. Have another look."],
+  no_score_needed: [409, "That one was just a hit, so there's no score."],
   impossible_score: [422, "That isn't a finished score. Check each set."],
   // Talking
   stale_turn: [409, "Things moved on. Here's where we are."],

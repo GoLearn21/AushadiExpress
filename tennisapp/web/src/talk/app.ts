@@ -26,10 +26,12 @@ export type TalkScreen = {
   inviteLink?: () => Promise<string>;
   /** Shown at the end of the header. */
   menu?: Node[];
+  /** Settles anything that has to be asked before the microphone first opens. Runs once, on the first tap. */
+  before?: () => Promise<void>;
 };
 
 /** Returns a function that takes the screen down. */
-export function startTalk(root: HTMLElement, { ears, mouth, talk, note, photo, inviteLink = async () => location.origin, menu = [] }: TalkScreen): () => void {
+export function startTalk(root: HTMLElement, { ears, mouth, talk, note, photo, inviteLink = async () => location.origin, menu = [], before }: TalkScreen): () => void {
   let now: Turn | null = null;
   let driving = false;
   let live = false;              // the hands-free conversation is on
@@ -37,6 +39,7 @@ export function startTalk(root: HTMLElement, { ears, mouth, talk, note, photo, i
   let finish = new AbortController(); // "I've finished talking", for the turn that is listening
   let mood: Mood = "idle";
   let greeted = false;
+  let settled = before === undefined;
   let canHear = ears !== null;   // false only once the phone has refused the microphone
   let ready: Promise<void> | null = null;
 
@@ -56,6 +59,7 @@ export function startTalk(root: HTMLElement, { ears, mouth, talk, note, photo, i
   const form = el("form", "type", input, send);
   const main = el("main", "", el("div", "court"), orb, el("div", "status", label, end), said, whole, heard, slot);
   let invite: HTMLElement | null = null;
+  root.className = "talk";
   root.replaceChildren(el("header", "", el("h1", "", "Rally"), drive, ...menu), main, el("footer", "", chips, form, ...(note ? [el("p", "demo", note)] : [])));
 
   function show(m: Mood, text = LABEL[m]) {
@@ -176,6 +180,7 @@ export function startTalk(root: HTMLElement, { ears, mouth, talk, note, photo, i
 
   /** Starts the hands-free conversation, with a greeting or with something already tapped. */
   async function begin(words: string | null) {
+    if (!settled) { settled = true; await before!(); }
     live = true;
     void awake(true);
     const signal = newTurn();

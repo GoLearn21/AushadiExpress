@@ -61,20 +61,25 @@ function earsWith(m: { load(onProgress: (fraction: number) => void): Promise<voi
   };
 }
 
-export function onDeviceEars(): Ears {
-  let model: Promise<Model> | null = null;
-  return earsWith({
-    async load(onProgress) {
-      model ??= load(onProgress).catch((e) => { model = null; throw e; });
-      await model;
-    },
-    words: async (audio) => (await model!).generate(audio),
-  });
-}
+export const onDeviceEars = (): Ears => ears({ hosted: () => false, hear: async () => null });
 
-/** Sends the sentence to our own server, which holds the key and keeps no sound. */
-export function hostedEars(hear: (wav: Uint8Array, signal: AbortSignal) => Promise<string | null>): Ears {
-  return earsWith({ load: async () => {}, words: (audio, signal) => hear(wav(audio, RATE), signal) });
+/**
+ * Sends each sentence to our own server, which holds the key and keeps no sound. If that can't be
+ * done, or they chose not to, the phone listens by itself; the first time, it has to fetch how (50 MB).
+ */
+export function ears(o: { hosted(): boolean; hear(wav: Uint8Array, signal: AbortSignal): Promise<string | null> }): Ears {
+  let model: Promise<Model> | null = null, alone = false;
+  const own = (onProgress: (f: number) => void = () => {}) => (model ??= load(onProgress).catch((e) => { model = null; throw e; }));
+  return earsWith({
+    async load(onProgress) { if (alone || !o.hosted()) await own(onProgress); },
+    async words(audio, signal) {
+      if (!alone && o.hosted()) {
+        try { return await o.hear(wav(audio, RATE), signal); }
+        catch (e) { if (signal.aborted) throw e; alone = true; }
+      }
+      return (await own()).generate(audio);
+    },
+  });
 }
 
 async function capture(ctx: AudioContext, stream: MediaStream, { quietMs, onLevel, finish, signal }: Listen): Promise<Float32Array | null> {

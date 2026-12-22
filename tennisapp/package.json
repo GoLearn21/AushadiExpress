@@ -1,9 +1,17 @@
 {
   "name": "rally",
   "private": true,
-  "workspaces": ["server", "web", "domain"],
+  "workspaces": [
+    "server",
+    "web",
+    "domain"
+  ],
   "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build --workspace web && node server/scripts/build-output.mjs",
+    "preview": "node --env-file-if-exists=.env scripts/serve-output.mjs",
+    "migrate": "npm run migrate --workspace server",
     "test": "npm run test --workspaces --if-present",
-    "check": "tsc -b --noEmit 2>/dev/null || npm run check --workspaces --if-present"
+    "check": "npm run check --workspaces --if-present"
   }
 }

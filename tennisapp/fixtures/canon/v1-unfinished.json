@@ -1,0 +1,42 @@
+{
+  "$comment": "Seam 2 golden fixtures for the 'unfinished' outcome, tag 5: [u8 setCount, (u8 a, u8 b)*]. Written by hand-coded Python, not by the encoder. Added after the Kotlin reference was frozen, so only the TypeScript suite reads it (ADR-039).",
+  "matchId": "m-2026-08-27-0042",
+  "cases": [
+    {
+      "name": "ran out of court, level at a set each",
+      "report": {
+        "outcome": "unfinished",
+        "sets": [
+          [
+            6,
+            4
+          ],
+          [
+            3,
+            6
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "preimageHex": "00000001000000116d2d323032362d30382d32372d303034320503060403060202",
+      "digestHex": "e392db3b7c328cd03d70992a98b5991362acdbf1749318af2650bab8cbd79ea5"
+    },
+    {
+      "name": "ran out of court in the first set",
+      "report": {
+        "outcome": "unfinished",
+        "sets": [
+          [
+            4,
+            5
+          ]
+        ]
+      },
+      "preimageHex": "00000001000000116d2d323032362d30382d32372d3030343205010405",
+      "digestHex": "7ff2818a617a4933c62d849df97c05ffd18dc8fcb6d2943768044ff5e7cdc375"
+    }
+  ]
+}
