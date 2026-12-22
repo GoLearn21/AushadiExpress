@@ -26,17 +26,9 @@ export type Ears = {
 const RATE = 16_000;
 const FRAME = 512;
 const PREROLL = 10;
-const BASE = `${import.meta.env.BASE_URL}ears/${manifest.version}/`;
+const file = (path: string) => new URL(import.meta.env.BASE_URL + path, document.baseURI).href;
+const BASE = file(`ears/${manifest.version}/`);
 const GIVE_UP_MS = 8000, MAX_MS = 15_000;
-
-const WORKLET = `registerProcessor("frames", class extends AudioWorkletProcessor {
-  constructor() { super(); this.b = new Float32Array(${FRAME}); this.n = 0; }
-  process([input]) {
-    const c = input[0];
-    if (c) for (const x of c) { this.b[this.n++] = x; if (this.n === ${FRAME}) { this.port.postMessage(this.b.slice()); this.n = 0; } }
-    return true;
-  }
-});`;
 
 type Model = { loadModel(): Promise<void>; generate(audio: Float32Array): Promise<string> };
 
@@ -79,10 +71,8 @@ export function onDeviceEars(): Ears {
 
 async function capture(ctx: AudioContext, stream: MediaStream, { quietMs, onLevel, finish, signal }: Listen): Promise<Float32Array | null> {
   if (signal.aborted) return null;
-  const url = URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }));
   // Registering twice on one context throws; the first registration is the one that counts.
-  if (!registered.has(ctx)) { await ctx.audioWorklet.addModule(url); registered.add(ctx); }
-  URL.revokeObjectURL(url);
+  if (!registered.has(ctx)) { await ctx.audioWorklet.addModule(file("frames.js")); registered.add(ctx); }
   if (signal.aborted) return null;
 
   const source = ctx.createMediaStreamSource(stream);
@@ -128,7 +118,7 @@ async function load(onProgress: (fraction: number) => void): Promise<Model> {
   await download(onProgress);
   const lib = await import(/* @vite-ignore */ `${BASE}moonshine.min.js`);
   lib.Settings.BASE_ASSET_PATH.MOONSHINE = BASE;
-  lib.Settings.BASE_ASSET_PATH.ONNX_RUNTIME = new URL(BASE, location.href).href;
+  lib.Settings.BASE_ASSET_PATH.ONNX_RUNTIME = BASE;
   const m: Model = new lib.MoonshineModel("model/tiny");
   await m.loadModel();
   // The first run compiles; do it on silence so the first real answer is quick.
