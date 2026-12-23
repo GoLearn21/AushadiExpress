@@ -42,8 +42,8 @@ async function save(ctx: PlayerCtx, turn: number, { memory, say, brief, card }: 
   await ctx.sql`insert into conversation ${ctx.sql(row)} on conflict (player_id) do update set turn = excluded.turn, memory = excluded.memory, driving = excluded.driving, at = excluded.at`;
 }
 const load = async (ctx: PlayerCtx): Promise<Row | null> => {
-  // The Player's own row is the lock, so a first conversation opened twice is still one conversation.
-  await ctx.sql`select 1 from player where id = ${ctx.playerId} for update`;
+  // So a first conversation opened twice is still one conversation. Not the Player's row: two people talking to each other would each hold their own and wait for the other's.
+  await ctx.sql`select pg_advisory_xact_lock(hashtext(${`talk:${ctx.playerId}`}))`;
   return (await ctx.sql<Row[]>`select turn, memory, driving, at from conversation where player_id = ${ctx.playerId}`)[0] ?? null;
 };
 

@@ -79,7 +79,9 @@
     "minutes"
   ],
   "arrived": [],
-  "court_taken": [],
+  "court_taken": [
+    "court"
+  ],
   "reschedule_proposed": [
     "hours_moved"
   ],
@@ -152,6 +154,7 @@
   ],
   "starved_by_blocks": [],
   "account_deleted": [],
+  "player_removed": [],
   "data_exported": [],
   "policy_published": [
     "version",

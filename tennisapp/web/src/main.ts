@@ -5,6 +5,8 @@ import { api, Refused } from "./api.js";
 import type { App, Me, Route } from "./app.js";
 import { forget, keep, kept } from "./cache.js";
 import { Unreachable } from "./api.js";
+import { oops } from "./oops.js";
+import { onThisPhone, outbox, sendWhenever } from "./outbox.js";
 import { router } from "./router.js";
 import { accountRoutes } from "./screens/account.js";
 import { demo } from "./screens/demo.js";
@@ -13,7 +15,7 @@ import { matchRoutes } from "./screens/matches.js";
 import { operatorRoutes } from "./screens/operator.js";
 import { supabaseSession, type Provider } from "./session.js";
 import { paintTheme } from "./theme.js";
-import { button, el, link, page, tell, trouble } from "./ui.js";
+import { ask, button, el, link, page, tell, trouble } from "./ui.js";
 
 /** Set at build time from SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SIGN_IN_WITH. All three are public. */
 declare const __AUTH__: { url: string; key: string; providers: string };
@@ -32,12 +34,27 @@ else {
     failed: trouble,
     app(go) {
       let who: Promise<Me | "new" | null> | null = null;
-      const signOut = async () => { await session.signOut(); forget(); who = null; };
+      const leave = async () => { box.stop(); await session.signOut(); forget(); who = null; };
+      const signOut = async () => {
+        const [waiting] = await box.list();
+        if (waiting && !(await ask({ title: "You have a score to send", body: [el("p", "", `Your score against ${waiting.name} hasn't been sent yet. If you sign out, it stays on this phone and goes when you sign back in.`)], yes: "Sign out", no: "Stay signed in" }))) throw new DOMException("They stayed.", "AbortError");
+        await leave();
+      };
       const a = api({
         token: (fresh) => session.token(fresh),
-        onSignedOut: () => { void signOut().then(() => { tell("Please sign in again."); go("/welcome", { replace: true }); }); },
+        onSignedOut: () => { void leave().then(() => { tell("Please sign in again."); go("/welcome", { replace: true }); }); },
         onTooOld: tooOld,
       });
+      oops(a);
+      const box = outbox({ api: a, who: () => session.who(), store: onThisPhone() });
+      sendWhenever(box);
+      // They may be anywhere in the app when a score that waited for signal is turned down.
+      const told = new Set<number>();
+      box.watch(() => void box.list().then((all) => {
+        const no = all.find((e) => e.refused && !told.has(e.n));
+        if (no && !location.pathname.startsWith("/match")) tell(`Your score against ${no.name} didn't go through. Open Matches to fix it.`);
+        for (const e of all) if (e.refused) told.add(e.n);
+      }), new AbortController().signal);
       const find = async (): Promise<Me | "new" | null> => {
         if (!(await session.signedIn())) return null;
         try { const me = await a.get<Me>("/v1/me"); keep("/v1/me", me); return me; }
@@ -48,7 +65,7 @@ else {
           throw e;
         }
       };
-      return { api: a, session, go, signOut, providers: __AUTH__.providers.split(",").map((p) => p.trim()).filter((p): p is Provider => p === "apple" || p === "google"),
+      return { api: a, session, go, signOut, outbox: box, providers: __AUTH__.providers.split(",").map((p) => p.trim()).filter((p): p is Provider => p === "apple" || p === "google"),
         me: (fresh) => { if (fresh || !who) { who = find(); who.catch(() => { who = null; }); } return who; } };
     },
   });

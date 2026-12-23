@@ -20,6 +20,8 @@ export const TEMPLATES = {
   match_released: text<"name">(() => "Your match is off", (p) => `${p.name} didn't confirm. Nothing you did. Want another one?`),
   you_went_silent: text<"name">(() => "Your match was released", (p) => `You didn't confirm with ${p.name} in time. Cancelling is always better than silence.`),
   match_cancelled: text<"name" | "when">((p) => `${p.name} had to cancel`, (p) => `${p.when} is off. Nothing you did. Want another one?`),
+  /** Says nothing about who, for when they have left Rally. */
+  match_off: text<"when">(() => "Your match is off", (p) => `${p.when} is off. Nothing you did. Want another one?`),
   running_late: text<"name" | "minutes">((p) => `${p.name} is running late`, (p) => p.minutes ? `About ${p.minutes} minutes.` : "They're on the way."),
   new_time: text<"name" | "when">((p) => `${p.name} asks to move your match`, (p) => `To ${p.when}. Does that work?`),
   new_time_yes: text<"name" | "when" | "court">((p) => `${p.name} is fine with the new time`, (p) => `${p.when}, ${p.court}.`),
@@ -29,14 +31,19 @@ export const TEMPLATES = {
   score_disputed: text<"name">(() => "Your scores don't match", (p) => `You and ${p.name} sent different scores. A person will look. You don't need to do anything.`),
   no_show_reported: text<"name" | "when">(() => "Did you miss a match?", (p) => `${p.name} says you weren't there ${p.when}. If that's wrong, tap within 72 hours and tell us.`),
   matching_paused: text<never>(() => "Your matching is paused", () => "Two missed matches in a year. If that's wrong, tap to tell us. We'll be in touch either way."),
+  matching_on_hold: text<never>(() => "Your matching is paused", () => "We'd like to talk with you first. We'll be in touch."),
+  matching_back: text<never>(() => "Your matching is back on", () => "Good to have you back. We're looking for your next match."),
   still_free: text<never>(() => "Still free the same times?", () => "One tap keeps your matches coming."),
   rain_likely: text<"name" | "when">(() => "Rain looks likely", (p) => `${p.when} with ${p.name}. You can call it off with no mark against either of you.`),
+  court_moved: text<"name" | "court" | "meet">((p) => `Your match is now at ${p.court}`, (p) => `${p.name} found the other court taken. Meet at ${p.meet}.`),
   // The Operator
   op_first_offer_overdue: text<"player">(() => "First offer overdue", (p) => `Player ${p.player}`),
   op_dispute: text<"match">(() => "Score dispute", (p) => `Match ${p.match}`),
+  op_no_show: text<"match">(() => "No-show disputed", (p) => `Match ${p.match}`),
   op_report: text<"severity" | "category" | "report">((p) => `Report: ${p.severity}`, (p) => `${p.category}, ${p.report}`),
   op_paused: text<"player">(() => "Player paused", (p) => `Two no-shows: ${p.player}`),
   op_starved: text<"player">(() => "Player has nobody left", (p) => `Player ${p.player}`),
+  op_digest: text<"count" | "list">((p) => (Number(p.count) === 1 ? "1 thing is waiting for you" : `${p.count} things are waiting for you`), (p) => String(p.list)),
   op_job_failed: text<"job" | "error">((p) => `Job failed: ${p.job}`, (p) => String(p.error)),
 } as const;
 export type Template = keyof typeof TEMPLATES;

@@ -11,7 +11,7 @@ import type { Job } from "../jobs.js";
 import { notify } from "../notify.js";
 import { refuse } from "../refusal.js";
 import { recordOutcome } from "./commitment.js";
-import { lockMatch, type MatchRow } from "./matches.js";
+import { dispute, lockMatch, type MatchRow } from "./matches.js";
 
 type Attestation = { side: Side; report: ScoreReport; digest: string; received_at: Date };
 type Feel = "tougher" | "same" | "easier";
@@ -47,9 +47,9 @@ export async function report(ctx: PlayerCtx, { matchId, mine, feel, sure }: {
   await ctx.sql`insert into attestation ${ctx.sql(row)} on conflict (match_id, side) do update
     set report = excluded.report, digest = excluded.digest, canon = excluded.canon, feel = coalesce(excluded.feel, attestation.feel), received_at = excluded.received_at`;
   await emit(ctx, "score_reported", { outcome: score.outcome, canon: print.canon }, { matchId: match.id });
-  // Someone who can say what the score was, was there.
-  const contested = await ctx.sql`update no_show set state = 'contested' where match_id = ${match.id} and accused_id = ${ctx.playerId} and state = 'open' returning 1`;
-  if (contested.length) await emit(ctx, "no_show_contested", {}, { matchId: match.id });
+  // A score from either of them says they played, so a no-show can't count by itself any more.
+  const [claim] = await ctx.sql<{ accused_id: string }[]>`select accused_id from no_show where match_id = ${match.id} and state = 'open'`;
+  if (claim) await dispute(ctx, match, claim.accused_id, ctx.playerId);
 
   if (!theirs) {
     await ctx.sql`update match set state = 'awaiting_countersign' where id = ${match.id}`;
@@ -136,12 +136,16 @@ export const scoreJobs: Job[] = [{
   async run(ctx) {
     let n = 0;
     // Counted from when the server heard, never from the phone's clock.
-    const silent = await ctx.sql<{ match_id: string; report: ScoreReport }[]>`
-      select t.match_id, t.report from match m join attestation t on t.match_id = m.id
+    const silent = await ctx.sql<{ match_id: string; report: ScoreReport; doubted: boolean }[]>`
+      select t.match_id, t.report, exists (select from no_show s where s.match_id = m.id and s.state = 'contested') as doubted from match m join attestation t on t.match_id = m.id
       where m.market_id = ${ctx.marketId} and m.state = 'awaiting_countersign' and t.received_at <= ${new Date(ctx.now.getTime() - ctx.policy.autoConfirmDays * DAY)} order by m.id limit 200`;
     for (const s of silent) {
       const m = await lockForClock(ctx, s.match_id, "awaiting_countersign");
-      if (m) { await settle(ctx, m, s.report, "auto_confirmed"); n++; }
+      if (!m) continue;
+      // One says it was won, the other says nobody came. Silence settles nothing, so it counts for nobody.
+      if (s.doubted) await ctx.sql`update match set state = 'cancelled', resolution = 'voided', rating_weight = 0, closed_at = ${ctx.now} where id = ${m.id}`;
+      else await settle(ctx, m, s.report, "auto_confirmed");
+      n++;
     }
     // A hit has no score, and some matches never get one. Nobody said otherwise, so it was played.
     const quiet = await ctx.sql<{ id: string }[]>`

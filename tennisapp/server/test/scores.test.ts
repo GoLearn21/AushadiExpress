@@ -82,6 +82,7 @@ describe("what a score can be", () => {
     expect((await a.post(`/v1/matches/${later}/score`, { score: won })).body.error.code).toBe("not_yet");
     const hit = await on(h, a, b, { kind: "hit" });
     expect((await a.post(`/v1/matches/${hit}/score`, { score: won })).body.error.code).toBe("no_score_needed");
+    expect((await a.get(`/v1/matches/${hit}`)).body.actions).not.toContain("report_score");
   });
   it("is nobody else's business", async () => {
     const [a, b] = await pair(), id = await on(h, a, b), c = await h.player("Cam");

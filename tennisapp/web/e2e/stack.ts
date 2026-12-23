@@ -31,7 +31,9 @@ let offset = 0, down = false, heard: string | null = null;
 const now = () => new Date(Date.now() + offset);
 const app = createApp({ dbRead: sql, dbWrite: sql, verify: verifier(issuer, createLocalJWKSet(jwks)), now, clockSecret: CLOCK, build: "e2e",
   // Listening answers with whatever the test says was said.
-  providers: { ...NO_PROVIDERS, listeners: [{ name: "Test listener", hear: async () => ({ text: heard ?? "" }) }] },
+  providers: { ...NO_PROVIDERS, listeners: [{ name: "Test listener", hear: async () => ({ text: heard ?? "" }) }],
+    // Goes nowhere: what a test looks at is the row.
+    push: { publicKey: "BF94cXgocQy7ZhvMA9SmsJy8FA27UC1po-GZQBllz8T8vnjUYz6TmsqmCV26ATGU3yv5Hfiokf182qdH8KhQWNY", send: async () => ({ ok: true, id: null }) } },
   log: (l) => { if (l.level === "error") console.error(JSON.stringify(l)); } });
 
 const people = new Map<string, { id: string; email: string }>(), codes = new Map<string, string>(), refresh = new Map<string, string>();

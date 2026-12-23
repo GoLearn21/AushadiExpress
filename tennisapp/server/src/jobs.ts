@@ -13,26 +13,30 @@ import { offerJobs } from "./services/offers.js";
 import { availabilityJobs } from "./services/availability.js";
 import { opsJobs } from "./services/ops.js";
 import { ratingJobs } from "./services/ratings.js";
+import { safetyJobs } from "./services/safety.js";
 import { scoreJobs } from "./services/scores.js";
 
 export type Job = {
   name: string;
   /** Every tick, or once a day at a local minute. */
   every: "minute" | { atLocalMinute: number };
+  /** Talks to a provider, so it gets the pool and no transaction, and must claim its own work. */
+  outside?: true;
   /** Returns how many rows it changed. */
   run(ctx: Ctx & { marketId: string }, market: Market): Promise<number>;
 };
-export const jobs = (): Job[] => [offerJobs, matchJobs, scoreJobs, ratingJobs, availabilityJobs, opsJobs, messageJobs].flat();
+export const jobs = (): Job[] => [offerJobs, matchJobs, scoreJobs, ratingJobs, availabilityJobs, opsJobs, safetyJobs, messageJobs].flat();
 
 /** One job, one Market, one moment, in its own transaction. A failure is recorded and stops nothing else. */
 export async function runJob(base: Ctx, job: Job, market: Market): Promise<{ changed: number | null; error: string | null }> {
   const id = ulid(), { dbWrite } = base.deps;
   await dbWrite`insert into job_run ${dbWrite({ id, job: job.name, market_id: market.id, as_of: base.now })}`;
   try {
-    const changed = await dbWrite.begin(async (sql) => {
+    const run = (sql: Ctx["sql"]) => job.run({ ...base, sql, marketId: market.id, source: "clock" }, market);
+    const changed = job.outside ? await run(dbWrite) : await dbWrite.begin(async (sql) => {
       // Two schedulers at once: the second finds nothing to do rather than doing it twice.
       await sql`select pg_advisory_xact_lock(hashtext(${`${job.name}:${market.id}`}))`;
-      return job.run({ ...base, sql, marketId: market.id, source: "clock" }, market);
+      return run(sql);
     });
     await dbWrite`update job_run set finished_at = clock_timestamp(), changed = ${changed} where id = ${id}`;
     return { changed, error: null };
@@ -61,5 +65,6 @@ export async function tick(ctx: Ctx): Promise<Array<{ job: string; market: strin
       out.push({ job: job.name, market: market.id, ...(await runJob(ctx, job, market)) });
     }
   }
+  if (out.every((o) => o.error === null)) await ctx.deps.providers.heartbeat?.();
   return out;
 }

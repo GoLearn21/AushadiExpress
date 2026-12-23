@@ -385,6 +385,13 @@ create table invite (
   created_at timestamptz not null
 );
 
+-- Sign-ins of people who left, waiting to be deleted at the sign-in provider. Drained by a job.
+create table auth_removal (
+  subject text primary key,
+  market_id text not null references market,
+  at timestamptz not null
+);
+
 create table support_minutes (
   id text primary key,
   market_id text not null references market,
@@ -489,13 +496,15 @@ create table audit_event_rest partition of audit_event default;
 
 -- Monthly partitions, made ahead of time by the daily job.
 create function ensure_partitions(as_of timestamptz) returns void language plpgsql as $$
-declare m date; t text; n text;
+declare m date; t text; n text; late boolean;
 begin
   for i in 1..2 loop
     m := date_trunc('month', as_of at time zone 'utc')::date + (i || ' month')::interval;
     foreach t in array array['domain_event', 'audit_event'] loop
       n := t || '_' || to_char(m, 'YYYY_MM');
-      if to_regclass(n) is null then
+      -- A month that already has rows in the rest stays there: it can't have a partition of its own any more.
+      execute format('select exists (select from %I where at >= %L and at < %L)', t || '_rest', m::timestamp at time zone 'utc', (m + interval '1 month')::timestamp at time zone 'utc') into late;
+      if to_regclass(n) is null and not late then
         execute format('create table %I partition of %I for values from (%L) to (%L)',
           n, t, m::timestamp at time zone 'utc', (m + interval '1 month')::timestamp at time zone 'utc');
         execute format('alter table %I enable row level security', n);
@@ -528,7 +537,11 @@ create view player_timeline with (security_invoker = true) as
     from notification_delivery where player_id is not null
   union all
   select player_id, at, 'support', capability, '', null, jsonb_build_object('seconds', seconds, 'cause', cause)
-    from support_minutes where player_id is not null;
+    from support_minutes where player_id is not null
+  union all
+  -- An error is sent by a phone and not by a person; the request it names is theirs.
+  select e.player_id, c.at, 'problem', c.message, c.about_req_id, null, jsonb_build_object('screen', c.screen, 'build', c.build)
+    from (select distinct player_id, req_id from domain_event where player_id is not null) e join client_error c on c.about_req_id = e.req_id;
 
 -- Closed to Supabase's public data API -----------------------------------------------------------
 do $$ declare t record; begin

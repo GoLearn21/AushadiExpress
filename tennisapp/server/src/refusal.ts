@@ -39,6 +39,9 @@ export const REFUSALS = {
   too_long: [413, "That was a bit long. Try it in one short sentence."],
   // The Operator
   too_few_markets: [409, "An experiment needs at least eight Markets."],
+  experiment_running: [409, "Another experiment is running then. Pick dates that don't overlap it."],
+  cant_pair: [409, "Those two can't play then. One of them may be busy, paused or already asked, or the court closed or dark. Try another time, court or person."],
+  policy_changed: [409, "Someone published newer settings. Have a look at those first."],
 } as const satisfies Record<string, readonly [number, string]>;
 export type RefusalCode = keyof typeof REFUSALS;
 

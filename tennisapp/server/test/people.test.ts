@@ -53,6 +53,20 @@ describe("joining (tickets 02, 06)", () => {
   });
 });
 
+describe("your own profile screen", () => {
+  it("says how many matches the level comes from, and where your photo is, afresh each time you change it", async () => {
+    const ada = await h.player("Ada");
+    expect((await ada.get("/v1/me")).body).toMatchObject({ matchesCounted: 0, photo: null });
+    const picture = Buffer.from("UklGRhwAAABXRUJQVlA4TA8AAAAvF8AHAAcQ/Y/+ByKi/wEA", "base64");
+    expect((await ada.upload("/v1/me/photo", picture, "image/webp")).status).toBe(200);
+    const first = (await ada.get("/v1/me")).body.photo;
+    expect((await ada.get(first)).status).toBe(200);
+    h.setTime("2026-12-22T15:01:00Z");
+    await ada.upload("/v1/me/photo", picture, "image/webp");
+    expect((await ada.get("/v1/me")).body.photo).not.toBe(first);
+  });
+});
+
 describe("repeating a request (ticket 02)", () => {
   it("returns the first answer and changes nothing again", async () => {
     const v = await h.visitor();

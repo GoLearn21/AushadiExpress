@@ -6,6 +6,8 @@ export type Provider = "apple" | "google";
 export type Session = {
   signedIn(): Promise<boolean>;
   token(fresh: boolean): Promise<string | null>;
+  /** Which sign-in this phone holds. Known at once, even with no signal. */
+  who(): string | null;
   /** Leaves for the provider's page and comes back to `/`. */
   with(provider: Provider): Promise<void>;
   /** Emails a six-digit code. A code, not a link: a link would open outside the installed app. */
@@ -21,8 +23,9 @@ const say = (e: { status?: number | undefined; code?: string | undefined }): Err
   : e.status === undefined || e.status === 0 || e.status >= 500 ? "I can't reach the sign-in service right now. Try again."
   : "That didn't work. Try again.");
 
+const KEPT = "rally-session";
 export function supabaseSession(url: string, key: string): Session {
-  const auth = new AuthClient({ url: `${url}/auth/v1`, headers: { apikey: key }, storageKey: "rally-session", flowType: "pkce", detectSessionInUrl: true, autoRefreshToken: true, persistSession: true });
+  const auth = new AuthClient({ url: `${url}/auth/v1`, headers: { apikey: key }, storageKey: KEPT, flowType: "pkce", detectSessionInUrl: true, autoRefreshToken: true, persistSession: true });
   return {
     // No signal is not the same as signed out.
     async signedIn() { const { data, error } = await auth.getSession(); return data.session !== null || isAuthRetryableFetchError(error); },
@@ -31,6 +34,7 @@ export function supabaseSession(url: string, key: string): Session {
       if (isAuthRetryableFetchError(error)) throw new Unreachable();
       return data.session?.access_token ?? null;
     },
+    who() { try { return (JSON.parse(localStorage.getItem(KEPT) ?? "null") as { user?: { id: string } } | null)?.user?.id ?? null; } catch { return null; } },
     async with(provider) { const { error } = await auth.signInWithOAuth({ provider, options: { redirectTo: `${location.origin}/` } }); if (error) throw say(error); },
     async sendCode(email) { const { error } = await auth.signInWithOtp({ email }); if (error) throw say(error); },
     async checkCode(email, code) { const { error } = await auth.verifyOtp({ email, token: code, type: "email" }); if (error) throw say(error); },

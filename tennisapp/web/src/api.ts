@@ -17,6 +17,8 @@ export type Api = {
   upload<T>(path: string, bytes: Uint8Array | Blob, type: string, signal?: AbortSignal): Promise<T>;
   /** A picture only this Player may fetch, as an address an <img> can use. Null if there isn't one. */
   photo(path: string): Promise<string | null>;
+  /** The number of the last thing asked, so a person can look up what went wrong. */
+  lastRequest(): string | null;
 };
 
 export const newKey = () => crypto.randomUUID();
@@ -41,6 +43,7 @@ export function api(o: {
   patience?: number;
 }): Api {
   const go = o.fetch ?? fetch.bind(globalThis), pauses = o.pauses ?? [400, 1500], pictures = new Map<string, Promise<string | null>>();
+  let last: string | null = null;
 
   async function send(method: string, path: string, init: { headers?: Record<string, string>; body?: BodyInit }, signal?: AbortSignal): Promise<Response> {
     let fresh = false;
@@ -53,6 +56,7 @@ export function api(o: {
         res = await go(`/api${path}`, { method, ...init, headers: { ...init.headers, "x-rally-client": CLIENT_VERSION, ...(token && { authorization: `Bearer ${token}` }) }, signal: signal ? AbortSignal.any([signal, patience]) : patience });
       } catch { signal?.throwIfAborted(); }
       if (res && res.status !== 502 && res.status !== 503 && res.status !== 504) {
+        last = res.headers.get("x-rally-req") ?? last;
         const least = res.headers.get("x-rally-min-client");
         if (least && older(CLIENT_VERSION, least)) o.onTooOld();
         if (res.ok) return res;
@@ -78,5 +82,6 @@ export function api(o: {
       if (!p) { p = send("GET", at, {}).then(async (r) => URL.createObjectURL(await r.blob())).catch(() => { pictures.delete(at); return null; }); pictures.set(at, p); }
       return p;
     },
+    lastRequest: () => last,
   };
 }
