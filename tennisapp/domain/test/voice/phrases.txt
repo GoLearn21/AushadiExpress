@@ -1,0 +1,373 @@
+A|Hi, I haven't played in about ten years, can you find me someone to hit with this weekend|find|
+A|I used to be a four oh but that was a long time ago|unknown|
+A|I'm just getting back into tennis again, find me a partner|find|
+A|find somebody easy to play with on Saturday morning|find|
+A|I'd like to start slow, maybe a hit on Sunday afternoon|find|
+A|is there anybody around who wants to rally on Thursday evening|find|
+A|what level am I|my_record|
+A|how does this work|help|
+A|I want to play again|find|
+A|do you have anyone for Friday night|find|
+A|Saturday or Sunday, whichever works|find|
+A|sometime next week in the evening|find|
+A|find me a game after work tomorrow|find|
+A|anything tonight|find|
+A|I've got a sitter tomorrow night|find|
+A|can you get me a match Saturday between nine and eleven|find|
+A|I need to be home by eight, find me something Thursday evening|find|
+A|Tuesday after bedtime like eight thirty|find|
+A|I'm on the road|driving|
+A|I'm driving home, find me a match for Saturday|driving|
+A|okay I'm parked now|driving|
+A|kids are at school Friday morning, anyone free|find|
+A|Sunday before noon|find|
+A|I can play Saturday from ten to noon|set_availability|
+A|Not Sunday, any other day|find|
+A|weeknights only please|find|
+A|I only have an hour, is there someone close by|find|
+A|something close to home on Monday|find|
+A|I'm free Monday evenings|set_availability|
+A|Quick question, when's my next game|next_match|
+T|I'm gonna be fifteen minutes late|running_late|tell_running_late
+T|stuck in traffic, running twenty minutes late|running_late|tell_running_late
+T|tell Maya I'm running late|running_late|tell_running_late
+T|I'll be there in twenty five minutes, I'm late|running_late|tell_running_late
+T|I'm running about twenty five minutes late|running_late|tell_running_late
+T|I'm going to be half an hour late|running_late|tell_running_late
+T|I'm stuck at work, I can't make it tonight|cancel_match|
+T|my kid is sick, I have to cancel|cancel_match|
+T|what time am I playing tonight|next_match|
+T|who am I playing tonight|next_match|
+T|where's my match|next_match|
+T|do I have a match today|next_match|
+A|I want play tennis Saturday|find|
+A|please search one partner for me for Sunday morning|find|
+A|I am free on Tuesday at 19:00|set_availability|
+A|it is possible to play tomorrow at 18:30|find|
+A|I search a person for play in the evening|find|
+A|how many kilometers is the court|ask|
+A|who can play with me the Sunday|find|
+A|I would like to make a match with somebody of my level|find|
+A|I am available all the days after six|set_availability|
+A|the day after tomorrow I can play|set_availability|
+A|I have time on Friday in the afternoon|set_availability|
+A|I don't understand|help|
+A|can you repeat please|repeat|
+A|more slowly please|repeat|
+A|to play in the morning the Saturday is good|find|
+A|in the next week Wednesday I can|set_availability|
+A|I don't can Monday|find|
+A|Hello?|start_over|
+A|Hello dear, I'd like a nice doubles game on Tuesday morning|not_offered|
+A|I'm seventy years old, do you have anyone gentle|find|
+A|say again?|repeat|
+A|what did you say|repeat|
+A|speak up please|repeat|
+A|I didn't catch that|repeat|
+A|could you say it again dear|repeat|
+A|I prefer mornings before it gets hot|find|
+A|Wednesday mornings around nine|find|
+A|half past nine on Saturday|find|
+A|quarter past ten on Saturday morning|find|
+A|who am I speaking to|are_you_real|
+A|how do I turn this off|stop|
+A|Would you kindly find me a game for the weekend|find|
+A|my hearing isn't so good, repeat that|repeat|
+A|is there a court with shade|unknown|
+A|goodbye|stop|
+A|thank you, that's all|stop|
+A|thank you|thanks|
+A|I'm a four point five looking for a competitive match Saturday at eight|find|
+A|find me someone around 4.5|find|
+A|I play at four point five|find|
+A|find someone at my level|find|
+A|I need somebody who can beat me|find|
+A|anyone better than me free Sunday|find|
+A|who's the strongest player near me|find|
+A|beat Jordan six two six one|report_score|
+A|I beat Jordan 6-2 6-1|report_score|
+A|I won six to four six to three|report_score|
+A|took it six three seven five|report_score|
+A|lost in three, four six six three ten eight|report_score|
+A|we split sets then I won the breaker ten seven|report_score|
+A|I won 7-6 3-6 10-8|report_score|
+A|he beat me 6-4 7-5|report_score|
+A|I want a rematch with Jordan|rematch|
+A|play Priya Sunday at eight|rematch|
+A|what's my rating|my_record|
+A|what's my win loss record|my_record|
+A|practice match tomorrow at six thirty|find|
+A|Friday 6pm|find|
+A|Saturday 10am|find|
+A|Sunday nine a.m.|find|
+A|match play Thursday seven pm|find|
+A|any lefties around here|unknown|
+A|hit at six forty five tomorrow|find|
+A|tomorrow at 6:45 pm|find|
+A|um hi|unknown|
+A|I'm kind of new to this|unknown|
+A|I'm nervous, I'm a beginner|unknown|
+A|is it okay if I'm not very good|unknown|
+A|maybe someone patient on Sunday|find|
+A|can I play with a woman|find|
+A|do I have to talk to them|unknown|
+A|I don't have anyone to play with|find|
+A|what if nobody wants to play me|find|
+A|what happens if I say yes|unknown|
+A|I'm not ready yet|unknown|
+A|never mind|never_mind|
+A|what can I say|help|
+A|invite my friend|invite|open_invite
+A|can my sister join|invite|open_invite
+A|so I was talking to my wife and she's got book club on Thursday so I figured maybe I could get out for a hit that evening|find|
+A|yeah so the thing is I usually play mornings but this week's crazy so Saturday afternoon I guess|find|
+A|well let me think, I've got the dentist Tuesday, so how about Wednesday next week|find|
+A|you know my backhand's a mess but I'd love a game this weekend, Saturday probably|find|
+A|we used to live in Ohio and the winters were terrible, anyway, Friday evening|find|
+A|it's my knee you see, it's better now, the doctor said Sunday is fine|find|
+A|I'm done at five so anything after that tomorrow|find|
+A|I finish work at five so find me something tomorrow evening|find|
+A|find me a match Saturday, no wait, Sunday morning|find|
+A|Tuesday, actually Thursday after six|find|
+A|tomorrow at six, sorry, seven pm|find|
+A|morning, no, afternoon on Saturday|find|
+A|Friday, scratch that, Saturday at ten|find|
+A|I'm free Monday, I mean Tuesday evening|set_availability|
+A|find me a match sad today morning|find|
+A|sunday at 9|find|
+A|Sunday at nine|find|
+A|find me match tomorrow|find|
+A|fine me a match Saturday|find|
+A|find me a mash on Sunday|find|
+A|find me a match Satur day|find|
+A|find me a match thirsty evening|find|
+A|I'm free chews day after six|set_availability|
+A|I'm free Tuesday after sicks|set_availability|
+A|find me a match on Sundae|find|
+A|tomorrow at ate|find|
+A|saturday at too|find|
+A|whose free Friday|find|
+A|find me a match Wendy's day|find|
+A|some body for Saturday|find|
+A|knight match tomorrow|find|
+A|this weekend|find|
+A|tomorrow night|find|
+A|next Friday|find|
+A|next Wednesday at six|find|
+A|next weekend|find|
+A|tonight|find|
+A|after work|find|
+A|in an hour|find|
+A|right now|find|
+A|this evening|find|
+A|a week from Saturday|find|
+A|Saturday the twentieth|find|
+A|June twentieth|a_date|
+A|the twenty first in the morning|a_date|
+A|in two weeks|unknown|
+A|later today|find|
+A|Monday through Thursday after six|find|
+A|Tuesday or Thursday evening|find|
+A|first thing Saturday|find|
+A|Saturday after lunch|find|
+A|Sunday before lunch|find|
+A|late afternoon on Friday|find|
+A|tomorrow around lunchtime|find|
+A|Saturday at noon|find|
+A|early next week|find|
+A|every Tuesday|find|
+A|today at seven|find|
+A|tomorrow at seven|find|
+A|not Sunday|find|
+A|any day but Monday|find|
+A|any day except Friday|find|
+A|anytime this weekend but not Saturday|find|
+A|I can't do Sunday but Saturday's fine|cancel_match|
+A|I'm not free Thursday|set_availability|
+A|I'm busy Saturday|find|
+A|I don't want to play on Friday|find|
+A|not in the morning|find|
+A|I'm free every day except Sunday|set_availability|
+A|weekends are no good for me|find|
+A|I won't be able to play Sunday|cancel_match|
+A|no mornings please|find|
+A|not too early on Saturday|find|
+A|nothing after eight|find|
+A|within ten minutes of me|find|
+A|someone within five miles on Saturday|find|
+A|find me a game with Jordan|rematch|
+A|anyone but Sam|find|
+A|is Maya free tomorrow|rematch|
+A|ask Jordan if he wants to play Friday|rematch|
+A|set up the same thing with Jordan next week|rematch|
+A|I want to play twice next week|find|
+A|show me my matches|next_match|
+A|am I playing tomorrow|next_match|
+A|has anyone asked to play me|find|
+A|any messages|unknown|
+A|start over|start_over|
+A|help me|help|
+A|I'm available Saturday and Sunday mornings|set_availability|
+A|put me down for Tuesday nights|find|
+A|I need to pull out of my match|cancel_match|
+A|can we move my match to Sunday|not_offered|
+A|we got rained out|unknown|
+A|Jordan didn't show up|ask|
+O|yes|yes|ask_player
+O|yes please|yes|ask_player
+O|go ahead|yes|ask_player
+O|ask her|yes|ask_player
+O|sure, ask her|yes|ask_player
+O|yeah go for it|yes|ask_player
+O|that sounds good|yes|ask_player
+O|sounds good to me|yes|ask_player
+O|that'd be great|yes|ask_player
+O|works for me|yes|ask_player
+O|I'd love that|yes|ask_player
+O|of course|yes|ask_player
+O|please do|yes|ask_player
+O|uh yeah|yes|ask_player
+O|um, sure|yes|ask_player
+O|oh yes please|yes|ask_player
+O|why not|yes|ask_player
+O|alright|yes|ask_player
+O|yes, ask Maya|yes|ask_player
+O|cool|yes|ask_player
+O|mm hmm|yes|ask_player
+O|no thanks|no|
+O|no thank you|no|
+O|I don't think so|no|
+O|I'd rather not|no|
+O|not her|no|
+O|um no|no|
+O|nah pass|no|
+O|who else have you got|another|
+O|show me another option|another|
+O|anybody else|another|
+O|too far|no|
+O|that's too early|no|
+O|anything later in the day|unknown|
+O|what about Sunday|other_time|
+O|can we do ten instead|other_time|
+O|make it ten o'clock|other_time|
+O|do you have anything in the evening|other_time|
+O|how good is she|ask|
+O|is she nice|unknown|
+O|how old is she|ask|
+O|how far is that|ask|
+O|where's that court|ask|
+O|what day was that|ask|
+O|what time was that|ask|
+O|tell me more|ask|
+O|is she any good|ask|
+O|does she show up|ask|
+O|hold on a second|wait|
+O|let me check my calendar|unknown|
+O|maybe|unknown|
+O|I'm not sure|unknown|
+O|I'll think about it|unknown|
+O|yes but Sunday|other_time|
+O|yes but can it be later|unknown|
+O|yes but not that early|unknown|
+O|yeah but is she reliable|ask|
+O|okay how far is it|ask|
+O|okay who is she|ask|
+O|yeah what level is she|ask|
+O|sure, what time was it|ask|
+O|okay let me think|wait|
+O|okay hold on|wait|
+O|yes, at ten|other_time|
+O|okay but make it nine thirty|other_time|
+O|let's do Sunday|other_time|
+O|sure, Sunday works better|other_time|
+O|let's do ten|other_time|
+O|sounds good but I'm busy that morning|unknown|
+O|definitely not|no|
+O|absolutely not|no|
+O|please don't|no|
+O|yeah no|no|
+O|yeah I don't think so|no|
+O|okay never mind|never_mind|
+O|okay stop|stop|
+O|okay cancel that|unknown|
+O|I'm in a meeting, one sec|unknown|
+O|I'm in Chicago on Saturday|unknown|
+O|not Saturday|other_time|
+O|no, I can't Saturday|other_time|
+O|no, not in the morning|other_time|
+O|not that early|no|
+O|cancel|never_mind|
+I|yes I can|yes|accept_ask
+I|I can make it|yes|accept_ask
+I|I can|yes|accept_ask
+I|I'll be there|yes|accept_ask
+I|count me in|yes|accept_ask
+I|tell him yes|yes|accept_ask
+I|I can't make it|no|decline_ask
+I|sorry I can't|no|decline_ask
+I|I can't do Friday|no|decline_ask
+I|no I can't make it|no|decline_ask
+I|I'm busy Friday|no|decline_ask
+I|tell him no|no|decline_ask
+I|not this time|no|decline_ask
+I|no problem|yes|accept_ask
+I|no problem, I'll be there|yes|accept_ask
+I|I don't know yet|unknown|
+I|don't know, let me check|unknown|
+I|who's Sam|ask|
+I|okay who's Sam|ask|
+I|okay so I'm looking for a match on Sunday|unknown|
+I|sure but who is he|ask|
+I|yes but could we do seven|other_time|
+I|can we make it Saturday instead|other_time|
+I|does he cancel a lot|ask|
+I|what time again|ask|
+I|who is it again|ask|
+I|ask me later|unknown|
+I|find me a match on Sunday|find|
+C|cancel it|cancel_confirmed|cancel_match
+C|yes cancel it|cancel_confirmed|cancel_match
+C|keep it|no|
+C|no keep it|no|
+C|go ahead and cancel|cancel_confirmed|cancel_match
+C|yes|yes|
+C|I don't want to cancel it|no|
+C|please don't cancel it|no|
+C|actually let's not cancel it|no|
+C|wait what happens if I cancel it|unknown|
+C|will it hurt my record if I cancel it|unknown|
+C|can I cancel it tomorrow|unknown|
+C|cancel, no, keep it|no|
+C|I didn't say cancel it|unknown|
+C|do I have to cancel it|unknown|
+C|should I cancel it|unknown|
+C|leave it|no|
+C|can we just move it to Sunday|not_offered|
+S|right|yes|submit_score
+S|that's right|yes|submit_score
+S|correct|yes|submit_score
+S|yes that's right|yes|submit_score
+S|yep|yes|submit_score
+S|that's not right|no|
+S|wrong|unknown|
+S|yes but the second set was six two|report_score|
+S|yeah no it was six two|report_score|
+S|okay wait, I lost|report_score|
+S|no I lost|report_score|
+S|no it was six four six two|report_score|
+V|correct|yes|save_availability
+V|that's right|yes|save_availability
+V|right|yes|save_availability
+V|yes|yes|save_availability
+V|no|no|
+V|yes and Thursday too|other_time|
+V|yes but only until eight|other_time|
+V|no, Wednesday|other_time|
+V|every week|unknown|
+T|would nine be too late|unknown|
+T|am I too late to book for tomorrow|find|
+T|I'll be working late Friday, find me something Saturday|find|
+T|I don't want to be out late|unknown|
+T|I'm free late afternoon tomorrow|set_availability|
+T|I'm not running late|unknown|
+T|will Maya be late|ask|

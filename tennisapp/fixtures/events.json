@@ -1,0 +1,167 @@
+{
+  "joined": [
+    "band",
+    "years_away",
+    "declared_level",
+    "invited"
+  ],
+  "availability_saved": [
+    "source",
+    "windows"
+  ],
+  "availability_confirmed": [],
+  "availability_went_stale": [],
+  "search_started": [
+    "windows"
+  ],
+  "pass_finished": [
+    "pass_id",
+    "players",
+    "pairs",
+    "offers",
+    "ms"
+  ],
+  "offer_made": [
+    "pass_id",
+    "score",
+    "fit",
+    "arm",
+    "sampled",
+    "state"
+  ],
+  "offer_released": [
+    "by"
+  ],
+  "offer_accepted": [
+    "score",
+    "arm"
+  ],
+  "offer_declined": [
+    "reason",
+    "score",
+    "arm"
+  ],
+  "offer_lapsed": [
+    "arm"
+  ],
+  "offer_lost_race": [
+    "arm"
+  ],
+  "first_offer_overdue": [
+    "hours"
+  ],
+  "hold_seen": [
+    "pool"
+  ],
+  "reveal_reached": [],
+  "asked": [
+    "source",
+    "level_gap",
+    "travel_minutes",
+    "sampled"
+  ],
+  "ask_accepted": [
+    "hours_waited"
+  ],
+  "ask_declined": [],
+  "ask_expired": [],
+  "match_confirmed_by_player": [
+    "both"
+  ],
+  "match_released": [
+    "silent_sides"
+  ],
+  "match_cancelled": [
+    "reason",
+    "notice_hours"
+  ],
+  "running_late": [
+    "minutes"
+  ],
+  "arrived": [],
+  "court_taken": [
+    "court"
+  ],
+  "reschedule_proposed": [
+    "hours_moved"
+  ],
+  "reschedule_answered": [
+    "answer"
+  ],
+  "score_reported": [
+    "outcome",
+    "canon"
+  ],
+  "score_countersigned": [
+    "outcome"
+  ],
+  "score_disputed": [],
+  "score_auto_confirmed": [
+    "outcome"
+  ],
+  "dispute_ruled": [
+    "resolution"
+  ],
+  "no_show_reported": [],
+  "no_show_contested": [],
+  "no_show_counted": [],
+  "rematch_intent": [],
+  "commitment_changed": [
+    "from",
+    "to",
+    "policy_version"
+  ],
+  "rating_moved": [
+    "mu_from",
+    "mu_to",
+    "phi_to",
+    "matches_counted"
+  ],
+  "turn_taken": [
+    "heard_as",
+    "misses",
+    "driving",
+    "typed",
+    "effects"
+  ],
+  "listened": [
+    "ms",
+    "audio_ms",
+    "empty",
+    "host"
+  ],
+  "consent_given": [
+    "kind",
+    "version",
+    "agreed"
+  ],
+  "push_enabled": [],
+  "message_sent": [
+    "channel",
+    "template",
+    "lag_ms"
+  ],
+  "message_failed": [
+    "channel",
+    "template",
+    "attempts"
+  ],
+  "invite_made": [],
+  "blocked": [],
+  "reported": [
+    "category",
+    "severity"
+  ],
+  "starved_by_blocks": [],
+  "account_deleted": [],
+  "player_removed": [],
+  "data_exported": [],
+  "policy_published": [
+    "version",
+    "rollback_of"
+  ],
+  "feedback_given": [
+    "category",
+    "screen"
+  ]
+}

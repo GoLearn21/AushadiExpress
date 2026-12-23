@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --workspaces --include-workspace-root",
+  "buildCommand": "npm run build",
+  "git": { "deploymentEnabled": { "main": true } }
+}
