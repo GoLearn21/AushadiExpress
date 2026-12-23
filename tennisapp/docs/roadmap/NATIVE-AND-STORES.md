@@ -1,6 +1,9 @@
 # Android and iOS: the path to the App Store and Google Play
 
-**Decision:** ADR-036. **Tickets:** 23–26 in `.scratch/rally-phase1/issues/`.
+> **Changed 2026-12-23 by ADR-040:** Android is now the same Capacitor app as iPhone, in `mobile/`, with our own
+> voice module. Section 4 (Trusted Web Activity) is kept for the record only.
+
+**Decision:** ADR-036, amended by ADR-040. **Tickets:** 23–26 in `.scratch/rally-phase1/issues/`.
 **Purpose:** everything it takes for Rally to be findable, installable and usable from both
 stores — accounts, identity, the two shells, the listings, and the release pipeline — in the order
 that respects calendar time. Numbers below are the stores' published requirements as of
@@ -14,9 +17,9 @@ change them without notice.
 | Surface | What ships | Why this form |
 |---|---|---|
 | Web (Phase 1) | Vite PWA on Vercel, installable to the home screen | ADR-031: fastest to learn on; no binary freeze |
-| Google Play | **Trusted Web Activity** shell (Bubblewrap / PWABuilder) | No bundled code — the live site is the app; Play presence, FCM push, one-tap install |
+| Google Play | The same **Capacitor** app as iPhone (ADR-040) | One code base; can host our own voice module, which a Trusted Web Activity cannot |
 | App Store | **Capacitor** shell with bundled web assets + APNs push + native share + haptics | Apple rejects bare wrappers (guideline 4.2); push and share are real native value on iOS |
-| Native UI (city gate) | CMP or SwiftUI, decided by the ADR-031 spike | Only if the availability grid proves it needs native |
+| Another framework | React Native or Kotlin Multiplatform, on ADR-040's triggers | Only if the phone test or players show the shell isn't good enough |
 
 One web codebase, three distributions. The server still ranks; the client still renders.
 
@@ -63,7 +66,7 @@ one icon (1024×1024 Apple, 512×512 Play, both without alpha for Apple), a Play
 16:9 or 9:16, 2–8 images). Screenshots are **generated from the web app by Playwright** at
 device viewports so they never drift from the product (ticket 26).
 
-## 4. Android: Trusted Web Activity
+## 4. Android: Trusted Web Activity (superseded by ADR-040)
 
 A TWA is a full-screen Chrome tab in a signed APK/AAB. The store sees an Android app; the user
 sees Rally with no browser chrome; the code is the live site.
@@ -128,8 +131,7 @@ Release cadence: every product change that lives in the bundled assets is an App
 
 ## 7. What is deliberately not here
 
-- No native UI. That is the ADR-031 spike at the city gate, and `kotlin-reference/` stays the
-  reference domain for it.
+- No native UI. ADR-040 says what would change that; `kotlin-reference/` stays frozen.
 - No in-app purchase. Payments stay outside IAP (ADR-010); the store listings say the app is
   free and describe the season fee as a web purchase. Both stores allow this for physical-world
   services.

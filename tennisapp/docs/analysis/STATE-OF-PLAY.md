@@ -18,8 +18,8 @@ after a cleared context window.
 | Master synthesis | `report/DEEP-RESEARCH-REPORT.md` | Complete, predates the KMP change |
 | Adjudication | `adjudication/CHATGPT-STRATEGY-ADJUDICATION.md` | 18 claims, complete |
 | Governance | `decisions/GOVERNANCE-REVIEW-PANELS.md` | Five panels, A–E |
-| Decisions | `decisions/adr/ADR-INDEX.md` | ADR-001–038 + one amendment |
-| Voice-first plan | `plan/VOICE-FIRST-GAME-PLAN.md`, `research/19`–`28` | Complete; phones untested |
+| Decisions | `decisions/adr/ADR-INDEX.md` | ADR-001–040 + one amendment |
+| Voice-first plan | `plan/VOICE-FIRST-GAME-PLAN.md`, `research/19`–`29` | Complete; phones untested |
 | Glossary | `CONTEXT.md` (+ root `CONTEXT-MAP.md`) | New today |
 | Product | `mvp/PRD-PHASE1-MVP.md` v2.0 | Conditionally signable |
 | Use cases | `usecases/USE-CASE-CATALOG.md` | 11 use cases with exception flows |

@@ -20,7 +20,7 @@ decision is recorded.
 | `HANDOFF.md` | Start here: state, setup, first steps on a new machine |
 | `CLAUDE.md` | How Claude Code works in this repository (commands, discipline, reading order) |
 | `CONTEXT.md` | The vocabulary — capitalised terms mean exactly one thing |
-| `docs/` | Research (`research/`), decisions (`decisions/adr/ADR-INDEX.md`, ADR-001–039), PRD (`mvp/`), use cases, design philosophy, mockups, release notes, `analysis/STATE-OF-PLAY.md`, `roadmap/NATIVE-AND-STORES.md`, and the full founding conversation (`CONVERSATION-RECORD.md`) |
+| `docs/` | Research (`research/`), decisions (`decisions/adr/ADR-INDEX.md`, ADR-001–040), PRD (`mvp/`), use cases, design philosophy, mockups, release notes, `analysis/STATE-OF-PLAY.md`, `roadmap/NATIVE-AND-STORES.md`, and the full founding conversation (`CONVERSATION-RECORD.md`) |
 | `.scratch/rally-phase1/` | The spec (143 stories, two seams) and tickets 01–35 |
 | `server/` | The API (Hono). `src/capabilities` says what can be asked for, `src/services` does it. `src/vercel.ts` is the only file that knows about Vercel |
 | `supabase/migrations/` | The database, as SQL |

@@ -783,6 +783,7 @@ session (Q1–Q8, unanswered by the founder and therefore decided here as delega
 | 034 | Vercel + Supabase; Matcher as a cron-triggered Function with a measured escape | Accepted | 98% |
 | 035 | Evolutionary architecture: the ladder, day-one constraints, observability, feedback loops | Accepted — amends 034's trigger | 96% |
 | 036 | Standalone repository; store presence through shells before the native decision | Accepted — **amends 031, recorded for veto** | 95% |
+| 040 | One Capacitor app for iPhone and Android, with our own voice module | Accepted — **supersedes the Android half of 036** | 74% |
 
 ---
 
@@ -1373,3 +1374,45 @@ until thousands of messages a minute. *pg_cron*: a second place to look when som
 
 **Confidence: 85%.** Would raise it: a month of the clock never missing. Would reverse the clock: a job that
 regularly takes longer than its minute. Would reverse two requests: a measured wait people complain about.
+
+---
+
+## ADR-040: One app for iPhone and Android, with our own voice module {#adr-040}
+
+**Context.** The founder asked for one common code base for iPhone and Android, with Kotlin Multiplatform
+evaluated against the alternatives and a top choice named. ADR-036 had planned two different shells: a
+Trusted Web Activity on Android and Capacitor on iPhone. Voice has since become the core of the product
+(ADR-037), and `research/29` compared six ways to do it with fresh evidence and three independent judges.
+
+**Decision.**
+- **Capacitor 9 on both phones, around the one web app.** The same screens, client code and domain package
+  serve iPhone, Android and the browser. The web files are bundled into the app, never loaded from the live site.
+- **A voice module of our own**, one small Swift part and one small Kotlin part behind one interface. In the
+  store apps it alone owns the microphone, playback and chimes. Its cores contain no Capacitor code, so they
+  can move to any other framework.
+- **Rally has its own voice.** Speech comes from the server or from recordings made ahead of time, not from
+  the phone's built-in voice, which silences an open microphone on iOS 27.0 to 27.3.
+- **Turn by turn, screen on**, for launch. Talking over Rally and talking with the phone locked come later, if
+  players ask for them.
+- **The phone test is a gate.** Nothing goes to a store until the module passes `docs/runbooks/phone-test.md`
+  on real phones.
+- **Kotlin Multiplatform is not chosen, for a new reason.** It is mature enough. But its benefit is sharing
+  rules, which already live on the server, and it would add a second set of screens beside a web app that has to
+  stay. The Kotlin reference stays frozen.
+
+**Status.** Accepted 2026-12-23. Supersedes the Android half of ADR-036. Replaces ADR-031's planned test of
+Compose against SwiftUI with the triggers below.
+
+**Consequences.** Each phone still needs its own signing, push and store listing. Any change to screens or client code
+has to go out as an app update for people using the store apps. Capacitor asks for a major upgrade about once a
+year. Apple may still ask whether this is more than a website, so native voice, alerts and sharing are in the first
+submission.
+
+**Alternatives rejected.** *React Native with Expo*, the runner-up: better native feel, but the screens are
+rewritten and then kept twice. *Kotlin Multiplatform with Compose*: above. *Kotlin logic with separate native screens*:
+two sets of screens, so not common code. *Flutter*: a third language and nothing reused. *Trusted Web Activity on
+Android*: it runs in the browser, so it cannot host our voice module directly.
+
+**Confidence: 74%**, the middle of the three judges, because nothing has been run on a phone. Would raise it: passing the phone test.
+Would reverse it: failing that test because of the web view (then React Native); locked-phone or talk-over voice
+becoming the main promise; or the web shrinking to a landing page (then Kotlin Multiplatform).
